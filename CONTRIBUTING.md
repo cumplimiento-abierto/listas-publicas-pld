@@ -18,4 +18,9 @@ phive update
 
 # Corrige el estilo, lo verifica y corre las pruebas
 composer dev:build
+
+# Descarga las listas reales y comprueba que ninguna fuente cambió (usa la red)
+composer dev:sources
 ```
+
+Las vulnerabilidades se reportan [en privado](SECURITY.md).

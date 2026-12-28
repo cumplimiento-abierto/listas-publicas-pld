@@ -1,0 +1,28 @@
+name: Algo falla
+description: Un error, una lista que no se lee o una coincidencia equivocada
+labels: [ "bug" ]
+body:
+  - type: markdown
+    attributes:
+      value: "**No pegues datos de personas reales**, aunque salgan en una lista pública: cambia nombres, RFC y CURP por inventados."
+  - type: textarea
+    id: caso
+    attributes:
+      label: Qué hiciste, qué esperabas y qué pasó
+      description: Con el código más corto que lo reproduce y el mensaje de error completo.
+    validations:
+      required: true
+  - type: input
+    id: versiones
+    attributes:
+      label: Versión de la librería, de PHP y sistema operativo
+      placeholder: 0.1.0, PHP 8.4, Windows 11
+    validations:
+      required: true
+  - type: checkboxes
+    id: datos
+    attributes:
+      label: Datos personales
+      options:
+        - label: Todos los nombres, RFC y CURP de este reporte son inventados.
+          required: true
