@@ -33,6 +33,8 @@ final class MatcherTest extends TestCase
     #[TestWith(['Eloy MEYER', 'Eloi Meier'])]
     #[TestWith(['Henry PRUEBA', 'Henri Prueba'])]
     #[TestWith(['Guillermo PRUEBA', 'Giyermo Prueba'])]
+    #[TestWith(['Muhammad MOHAMED', 'Mohamed Muhammad'])] // both are still two words
+    #[TestWith(['Ma MARIA', 'Maria Ma'])]
     #[TestWith(['Walter PRUEBA', 'Gualter Prueba'])]
     #[TestWith(['Muhammad PRUEBA', 'Mohamed Prueba'])]
     #[TestWith(['Miguel PRUEBA INVENTADO', 'Migual Prueba Inventado'])] // still one letter
@@ -45,6 +47,7 @@ final class MatcherTest extends TestCase
         $this->assertCount(1, $this->matchName($name, $listed, true), 'The order does not matter');
     }
 
+    #[TestWith(['Marta PRUEBA INVENTADO', 'Ma. Prueba Inventado'])]
     #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Supuesto'])] // only one word
     #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Inventado'])] // another first name
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventaro'])] // two words changed
@@ -66,6 +69,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['INVENTADA, S.A.', 'Inventada'])]
     #[TestWith(['SERVICIOS NORTE SUR CENTRO', 'Servicios del Norte Sur y Centro SA'])]
     #[TestWith(['COMPAÑÍA 3 INVENTADOS', 'Compania 3 Inventados'])]
+    #[TestWith(['INVENTADA INVENTADAS DEL NORTE', 'Inventada Inventadas'])]
     #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Inventadas del Norte'])]
     public function testSameCompany(string $listed, string $name): void
     {

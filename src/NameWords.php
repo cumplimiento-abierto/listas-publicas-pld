@@ -15,7 +15,7 @@ final class NameWords
 {
     private const PARTICLES = ['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'DA', 'DI', 'VON', 'VAN', 'EL', 'AL', 'BIN', 'IBN'];
 
-    /** Common in Mexican documents. Only the ones that cannot be another name. */
+    /** Common in Mexican documents. "Ma" is also a Chinese surname, but there are many more people called María */
     private const ABBREVIATIONS = [
         'MA' => 'MARIA', 'FCO' => 'FRANCISCO', 'FRCO' => 'FRANCISCO', 'GPE' => 'GUADALUPE',
         'HDEZ' => 'HERNANDEZ', 'HDZ' => 'HERNANDEZ', 'GLEZ' => 'GONZALEZ', 'GZZ' => 'GONZALEZ', 'RDZ' => 'RODRIGUEZ',
@@ -52,31 +52,47 @@ final class NameWords
         self::$transliterator ??= Transliterator::create('Latin-ASCII; Any-Upper');
         $name = (string) self::$transliterator?->transliterate($name);
 
+        $words = [];
         if (! $isIndividual) {
-            $words = array_diff(self::split('/[^A-Z0-9]+/', str_replace('.', '', $name)), self::COMPANY_FILLER);
+            foreach (array_diff(self::split('/[^A-Z0-9]+/', str_replace('.', '', $name)), self::COMPANY_FILLER) as $word) {
+                $words[$word] = (string) preg_replace('/(?<=...)S$/', '', $word); // singular
+            }
 
-            return self::withKeys($words, ['/(?<=...)S$/' => '']); // singular
+            return self::byKey($words);
         }
 
-        $words = [];
         foreach (array_diff(self::split('/[^A-Z]+/', $name), self::PARTICLES) as $word) {
-            if (strlen($word) > 1) {
-                $word = self::ABBREVIATIONS[$word] ?? $word;
-                $words[] = (string) preg_replace('/(.)\1+/', '$1', str_replace(array_keys(self::SOUNDS), self::SOUNDS, $word));
+            $written = self::sound($word);
+            if (strlen($word) > 1 && '' !== $written) {
+                $words[$written] = (string) preg_replace(array_keys(self::VARIANTS), self::VARIANTS, self::sound(self::ABBREVIATIONS[$word] ?? $word));
             }
         }
 
-        return self::withKeys(array_filter($words, static fn (string $word): bool => '' !== $word), self::VARIANTS);
+        return self::byKey($words);
+    }
+
+    private static function sound(string $word): string
+    {
+        return (string) preg_replace('/(.)\1+/', '$1', str_replace(array_keys(self::SOUNDS), self::SOUNDS, $word));
     }
 
     /**
-     * @param array<int, string> $words
-     * @param array<string, string> $variants
+     * Two words with the same key are still two: "Muhammad Mohamed".
+     *
+     * @param array<array-key, string> $words how each one is written => its key
      * @return array<string, string>
      */
-    private static function withKeys(array $words, array $variants): array
+    private static function byKey(array $words): array
     {
-        return array_combine(preg_replace(array_keys($variants), $variants, $words), $words);
+        $byKey = [];
+        foreach ($words as $written => $key) {
+            while (isset($byKey[$key])) {
+                $key .= '+';
+            }
+            $byKey[$key] = (string) $written;
+        }
+
+        return $byKey;
     }
 
     /** @return list<string> */
