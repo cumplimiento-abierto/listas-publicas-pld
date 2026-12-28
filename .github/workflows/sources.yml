@@ -40,3 +40,29 @@ jobs:
         run: composer upgrade --no-interaction --no-progress --prefer-dist
       - name: Tests with the real lists
         run: php vendor/bin/phpunit --testsuite Sources --testdox
+
+  report:
+    name: Report the failure
+    # also when the sources ran out of time, but only on the weekly run: never on a pull request
+    if: ${{ !cancelled() && github.event_name == 'schedule' && needs.sources.result != 'success' }}
+    needs: [sources]
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open an issue, or comment on the one already open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: La revisión semanal de las fuentes falló
+          BODY: >-
+            Una fuente oficial movió o cambió su archivo, o su servidor no respondió. El detalle está en
+            ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          number=$(gh issue list --state open --author 'github-actions[bot]' --limit 100 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$BODY"
+          else
+            gh issue create --title "$TITLE" --body "$BODY"
+          fi
