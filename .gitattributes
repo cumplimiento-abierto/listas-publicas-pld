@@ -1,5 +1,5 @@
 # Auto detect text files and perform LF normalization
-* text=auto
+* text=auto eol=lf
 
 # The SAT writes these files in Windows-1252 and with CRLF: keep them as they are
 /tests/_files/*.csv         -text
