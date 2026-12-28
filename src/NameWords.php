@@ -28,6 +28,14 @@ final class NameWords
         'GE' => 'JE', 'GI' => 'JI', 'QU' => 'K', 'C' => 'K', 'H' => '', 'X' => 'J',
     ];
 
+    /** The same word written in another way, once SOUNDS were replaced */
+    private const VARIANTS = [
+        '/^I(?=[AEOU])|(?<=[AEOU])I(?=[AEOU])|(?<=..)I$/' => 'Y', // Iolanda, Eloi, Henri
+        '/GU(?=[EI])/' => 'J', // Giyermo, Migel
+        '/GUA/' => 'WA', // Gualter
+        '/^M[OU]AM[AE]D$/' => 'MOAMED', // Muhammad
+    ];
+
     /** Kinds of company and loose words */
     private const COMPANY_FILLER = [
         'SA', 'CV', 'RL', 'SAPI', 'SAB', 'SC', 'AC', 'SPR', 'SRL', 'SOFOM', 'ENR', 'IAP', 'ART', 'SAS', 'SPA', 'GMBH',
@@ -38,7 +46,7 @@ final class NameWords
 
     private static ?Transliterator $transliterator = null;
 
-    /** @return list<string> */
+    /** @return array<string, string> the word to compare => how it is written. "Iolanda" and "Yolanda" have the same key */
     public static function of(string $name, bool $isIndividual): array
     {
         self::$transliterator ??= Transliterator::create('Latin-ASCII; Any-Upper');
@@ -47,7 +55,7 @@ final class NameWords
         if (! $isIndividual) {
             $words = array_diff(self::split('/[^A-Z0-9]+/', str_replace('.', '', $name)), self::COMPANY_FILLER);
 
-            return array_values(array_unique($words));
+            return self::withKeys($words, ['/(?<=...)S$/' => '']); // singular
         }
 
         $words = [];
@@ -58,7 +66,17 @@ final class NameWords
             }
         }
 
-        return array_values(array_unique(array_filter($words, static fn (string $word): bool => '' !== $word)));
+        return self::withKeys(array_filter($words, static fn (string $word): bool => '' !== $word), self::VARIANTS);
+    }
+
+    /**
+     * @param array<int, string> $words
+     * @param array<string, string> $variants
+     * @return array<string, string>
+     */
+    private static function withKeys(array $words, array $variants): array
+    {
+        return array_combine(preg_replace(array_keys($variants), $variants, $words), $words);
     }
 
     /** @return list<string> */

@@ -118,6 +118,33 @@ final class MatcherMeasure
         $this->printPerThousand('Personas, con año de nacimiento', $alarms['sameAge'], $people);
         $this->printPerThousand('Personas, sin año de nacimiento', $alarms['people'], $people);
         $this->printPerThousand('Empresas', $alarms['companies'], $companies);
+        $this->printPerThousand('Personas listadas, con otra de la lista', ...$this->mistakenForEachOther($listed));
+    }
+
+    /**
+     * Almost none of the taxpayers has a foreign name, so they do not show what a change does to the Arabic or Russian ones.
+     *
+     * @param list<ListedParty> $listed
+     * @return array{array<array-key, true>, list<ListedParty>}
+     */
+    private function mistakenForEachOther(array $listed): array
+    {
+        // without the UN: its people are also in OFAC
+        $people = array_values(array_filter($listed, fn (ListedParty $party): bool => $party->isIndividual && ! $this->isFromUnitedNations($party)));
+        $matcher = new Matcher(array_map(static fn (ListedParty $party): Subject => new Subject($party->name, true), $people));
+
+        $alarms = [];
+        foreach ($people as $index => $party) {
+            $alarms += array_fill_keys(array_diff(array_keys($matcher->match($party)), [$index]), true);
+        }
+
+        return [$alarms, $people];
+    }
+
+    /** Its numbers are like "QDi.001" */
+    private function isFromUnitedNations(ListedParty $party): bool
+    {
+        return str_contains($party->id, '.');
     }
 
     /** The RFC only has two digits: whoever could be from this century is taken as such */
@@ -135,15 +162,15 @@ final class MatcherMeasure
         $isMexican = [];
         foreach ($listed as $index => $party) {
             // the UN does not tell which words are surnames
-            if ($party->isIndividual && 1 !== preg_match('/^\D+\.\d+$/', $party->id)) {
-                $names[$index] = new ListedName($party->name, self::SEED . $party->id);
+            if (! $this->isFromUnitedNations($party)) {
+                $names[$index] = new ListedName($party->name, $party->isIndividual, self::SEED . $party->id);
                 $isMexican[$index] = in_array('Mexico', $party->countries, true) || [] !== $party->rfcs || [] !== $party->curps;
             }
         }
 
         $subjects = $total = $found = [];
         foreach ($this->variants($names) as [$variant, $index, $name]) {
-            $subjects["$variant|$index|" . count($subjects)] = new Subject($name, true);
+            $subjects["$variant|$index|" . count($subjects)] = new Subject($name, $listed[$index]->isIndividual);
             foreach ($isMexican[$index] ? [0, 1] : [0] as $group) {
                 $total[$variant][$group] = ($total[$variant][$group] ?? 0) + 1;
             }
@@ -161,7 +188,7 @@ final class MatcherMeasure
             }
         }
 
-        printf("\nLos encuentra con el nombre escrito de otra forma: %d mexicanos, y %d de cualquier país, de OFAC\n", count(array_filter($isMexican)), count($names));
+        echo "\nLos encuentra con el nombre escrito de otra forma (de OFAC: mexicanos, y de cualquier país)\n";
         foreach ($total as $variant => $totals) {
             $percentages = [];
             foreach ([1, 0] as $group) {
@@ -177,6 +204,7 @@ final class MatcherMeasure
      */
     private function variants(array $names): Generator
     {
+        uasort($names, static fn (ListedName $a, ListedName $b): int => $b->isIndividual <=> $a->isIndividual);
         foreach ($names as $index => $name) {
             foreach ($name->variants() as [$variant, $written]) {
                 yield [$variant, $index, $written];
@@ -186,7 +214,7 @@ final class MatcherMeasure
 
     /**
      * @param array<array-key, true> $alarms
-     * @param list<Taxpayer> $sample
+     * @param list<Taxpayer>|list<ListedParty> $sample
      */
     private function printPerThousand(string $label, array $alarms, array $sample): void
     {

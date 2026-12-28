@@ -11,7 +11,7 @@ namespace CumplimientoAbierto\ListasPublicasPld;
  * - People: all the words of the shortest name are in the other one, at least two, in any order. If the shortest one has
  *   three or more, one of them can have a single different letter.
  * - Companies: all the words of the shortest name are in the other one, at least two and one of them not generic; or both
- *   have the same words.
+ *   have the same words, in singular or plural.
  *
  * Accents, particles, abbreviations ("Ma."), kinds of company and letters that sound the same do not count.
  */
@@ -28,7 +28,7 @@ final class Matcher
     /** @var array<array-key, Subject> */
     private array $subjects = [];
 
-    /** @var array<array-key, list<string>> */
+    /** @var array<array-key, array<string, string>> */
     private array $words = [];
 
     /** @var array{0: array<string, list<array-key>>, 1: array<string, list<array-key>>} companies and people that have a word */
@@ -43,7 +43,7 @@ final class Matcher
         foreach ($subjects as $key => $subject) {
             $this->subjects[$key] = $subject;
             $this->words[$key] = NameWords::of($subject->name, $subject->isIndividual);
-            foreach ($this->words[$key] as $word) {
+            foreach (array_keys($this->words[$key]) as $word) {
                 $this->byWord[(int) $subject->isIndividual][$word][] = $key;
             }
             foreach ([$subject->rfc, $subject->curp] as $id) {
@@ -83,7 +83,7 @@ final class Matcher
     {
         $words = NameWords::of($name, $isIndividual);
         $shared = [];
-        foreach ($words as $word) {
+        foreach (array_keys($words) as $word) {
             foreach ($this->byWord[(int) $isIndividual][$word] ?? [] as $key) {
                 $shared[$key] = ($shared[$key] ?? 0) + 1;
             }
@@ -101,8 +101,8 @@ final class Matcher
     }
 
     /**
-     * @param list<string> $one
-     * @param list<string> $other
+     * @param array<string, string> $one
+     * @param array<string, string> $other
      */
     private function isSamePerson(array $one, array $other, int $shared): bool
     {
@@ -114,8 +114,8 @@ final class Matcher
             return true;
         }
 
-        foreach (array_diff($one, $other) as $word) {
-            foreach (array_diff($other, $one) as $candidate) {
+        foreach (array_diff_key($one, $other) as $word) {
+            foreach (array_diff_key($other, $one) as $candidate) {
                 if (strlen($word) >= 4 && strlen($candidate) >= 4 && 1 === levenshtein($word, $candidate)) {
                     return true;
                 }
@@ -126,8 +126,8 @@ final class Matcher
     }
 
     /**
-     * @param list<string> $one
-     * @param list<string> $other
+     * @param array<string, string> $one
+     * @param array<string, string> $other
      */
     private function isSameCompany(array $one, array $other, int $shared): bool
     {
@@ -135,9 +135,12 @@ final class Matcher
             return true;
         }
 
-        return $shared >= 2
-            && $shared === min(count($one), count($other))
-            && [] !== array_diff(array_intersect($one, $other), self::COMMON_COMPANY_WORDS);
+        // here the plurals do count: "X Service" is not in "X Services Y"
+        $same = array_intersect($one, $other);
+
+        return count($same) >= 2
+            && count($same) === min(count($one), count($other))
+            && [] !== array_diff($same, self::COMMON_COMPANY_WORDS);
     }
 
     private function normalizeId(string $id): string

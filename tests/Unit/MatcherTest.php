@@ -27,6 +27,13 @@ final class MatcherTest extends TestCase
     #[TestWith(['Francisco PRUEBA INVENTADO', 'Fco. Prueba Inventado'])]
     #[TestWith(['Guadalupe PRUEBA', 'Gpe. Prueba'])]
     #[TestWith(['Juan HERNANDEZ GONZALEZ', 'Juan Hdez. Glez.'])]
+    #[TestWith(['Yolanda PRUEBA', 'Iolanda Prueba'])] // the same name written in another way
+    #[TestWith(['Eloy MEYER', 'Eloi Meier'])]
+    #[TestWith(['Henry PRUEBA', 'Henri Prueba'])]
+    #[TestWith(['Guillermo PRUEBA', 'Giyermo Prueba'])]
+    #[TestWith(['Walter PRUEBA', 'Gualter Prueba'])]
+    #[TestWith(['Muhammad PRUEBA', 'Mohamed Prueba'])]
+    #[TestWith(['Miguel PRUEBA INVENTADO', 'Migual Prueba Inventado'])] // still one letter
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventado'])] // one letter changed,
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventad'])] // one less
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventadro'])] // and one more
@@ -57,6 +64,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['INVENTADA, S.A.', 'Inventada'])]
     #[TestWith(['SERVICIOS NORTE SUR CENTRO', 'Servicios del Norte Sur y Centro SA'])]
     #[TestWith(['COMPAÑÍA 3 INVENTADOS', 'Compania 3 Inventados'])]
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Inventadas del Norte'])]
     public function testSameCompany(string $listed, string $name): void
     {
         $this->assertCount(1, $this->matchName($listed, $name, false));
@@ -67,6 +75,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Inventada'])]
     #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Imaginada del Norte'])]
     #[TestWith(['INVENTADA 3 ESTRELLAS', 'Inventada 5 Estrellas'])]
+    #[TestWith(['INVENTADA SERVICES DEL NORTE', 'Inventada Service'])] // a plural, and only a part of the name
     #[TestWith(['S.A. DE C.V.', 'S.A. de C.V.'])]
     public function testAnotherCompany(string $listed, string $name): void
     {

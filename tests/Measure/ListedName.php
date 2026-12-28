@@ -9,7 +9,7 @@ use Random\Engine\Mt19937;
 use Random\Randomizer;
 
 /**
- * Writes in other ways the name of a listed person. OFAC writes the surnames in capitals: "Juan PRUEBA INVENTADO".
+ * Writes in other ways the name of a listed person or company. OFAC writes the surnames in capitals: "Juan PRUEBA INVENTADO".
  */
 final readonly class ListedName
 {
@@ -21,6 +21,10 @@ final readonly class ListedName
         'MARIA' => 'Ma.', 'FRANCISCO' => 'Fco.', 'GUADALUPE' => 'Gpe.', 'HERNANDEZ' => 'Hdez.', 'GONZALEZ' => 'Glez.', 'MARTINEZ' => 'Mtz.',
     ];
 
+    private const SPELLINGS = [
+        '/\bY(?=[aeou])/i' => 'I', '/y\b/i' => 'i', '/gu(?=[ei])/i' => 'g', '/\bgua/i' => 'Wa', '/\bm[ou]ham+[ae]d\b/i' => 'Mohamed',
+    ];
+
     /** @var list<string> */
     private array $names;
 
@@ -30,7 +34,7 @@ final readonly class ListedName
     private Randomizer $random;
 
     /** @param string $seed the same one always gives the same variants */
-    public function __construct(string $name, string $seed)
+    public function __construct(private string $name, public bool $isIndividual, string $seed)
     {
         $words = preg_split('/\s+/', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $isSurname = static fn (string $word): bool => mb_strlen($word) > 1 && mb_strtoupper($word) === $word;
@@ -42,6 +46,12 @@ final readonly class ListedName
     /** @return Generator<int, array{string, string}> what changed, and the name */
     public function variants(): Generator
     {
+        if (! $this->isIndividual) {
+            yield from $this->withAnotherPlural();
+
+            return;
+        }
+
         [$names, $surnames] = [implode(' ', $this->names), implode(' ', $this->surnames)];
 
         yield ['Apellidos primero, o con acentos', "$surnames, $names"];
@@ -64,7 +74,24 @@ final readonly class ListedName
             yield ['Con abreviaturas («Ma.», «Hdez.»)', implode(' ', $abbreviated)];
         }
 
+        $spelled = (string) preg_replace(array_keys(self::SPELLINGS), self::SPELLINGS, $this->name);
+        if ($this->name !== $spelled) {
+            yield ['Con otra ortografía («Iolanda», «Migel»)', $spelled];
+        }
+
         yield ['Con una letra distinta', $this->withAnotherLetter()];
+    }
+
+    /** @return Generator<int, array{string, string}> */
+    private function withAnotherPlural(): Generator
+    {
+        $words = preg_split('/\b/', $this->name) ?: [];
+        $nouns = array_keys(preg_grep('/^[a-z]{4,}$/i', $words) ?: []);
+        if ([] !== $nouns) {
+            $index = $nouns[$this->random->getInt(0, count($nouns) - 1)];
+            $words[$index] = 1 === preg_match('/s$/i', $words[$index]) ? substr($words[$index], 0, -1) : $words[$index] . 'S';
+            yield ['Empresas, con un plural de más o de menos', implode('', $words)];
+        }
     }
 
     private function accent(string $word): string
