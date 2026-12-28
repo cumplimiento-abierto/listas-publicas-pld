@@ -1,0 +1,52 @@
+<?xml version="1.0" standalone="yes"?>
+<sdnList xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="https://sanctionslistservice.ofac.treas.gov/api/PublicationPreview/exports/XML">
+  <publshInformation>
+    <Publish_Date>12/18/2026</Publish_Date>
+    <Record_Count>3</Record_Count>
+  </publshInformation>
+  <sdnEntry>
+    <uid>90001</uid>
+    <firstName>Juan</firstName>
+    <lastName>PRUEBA INVENTADO</lastName>
+    <sdnType>Individual</sdnType>
+    <programList>
+      <program>SDNTK</program>
+      <program>ILLICIT-DRUGS-EO14059</program>
+    </programList>
+    <idList>
+      <id><uid>1</uid><idType>R.F.C.</idType><idNumber>PUIJ-650731-AB1</idNumber><idCountry>Mexico</idCountry></id>
+      <id><uid>2</uid><idType>C.U.R.P.</idType><idNumber>PUIJ650731HSLRNN09</idNumber><idCountry>Mexico</idCountry></id>
+      <id><uid>3</uid><idType>Passport</idType><idNumber>A1234567</idNumber><idCountry>Mexico</idCountry></id>
+    </idList>
+    <akaList>
+      <aka><uid>4</uid><type>a.k.a.</type><category>strong</category><lastName>FICTICIO SUPUESTO</lastName><firstName>Juan</firstName></aka>
+      <aka><uid>5</uid><type>a.k.a.</type><category>weak</category><lastName>EL INVENTADO</lastName></aka>
+    </akaList>
+    <addressList>
+      <address><uid>6</uid><city>Ciudad Inventada</city><country>Mexico</country></address>
+    </addressList>
+    <nationalityList>
+      <nationality><uid>7</uid><country>Mexico</country><mainEntry>true</mainEntry></nationality>
+      <nationality><uid>8</uid><country>Spain</country><mainEntry>false</mainEntry></nationality>
+    </nationalityList>
+    <dateOfBirthList>
+      <dateOfBirthItem><uid>9</uid><dateOfBirth>31 Jul 1965</dateOfBirth><mainEntry>true</mainEntry></dateOfBirthItem>
+      <dateOfBirthItem><uid>10</uid><dateOfBirth>1970 to 1974</dateOfBirth><mainEntry>false</mainEntry></dateOfBirthItem>
+    </dateOfBirthList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>90002</uid>
+    <lastName>BARCO INVENTADO</lastName>
+    <sdnType>Vessel</sdnType>
+    <programList><program>IRAN</program></programList>
+  </sdnEntry>
+  <sdnEntry>
+    <uid>90003</uid>
+    <lastName>COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.</lastName>
+    <sdnType>Entity</sdnType>
+    <programList><program>SDNTK</program></programList>
+    <idList>
+      <id><uid>11</uid><idType>RFC</idType><idNumber>CIN010203AB1</idNumber><idCountry>Mexico</idCountry></id>
+    </idList>
+  </sdnEntry>
+</sdnList>

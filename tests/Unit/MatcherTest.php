@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit;
+
+use CumplimientoAbierto\ListasPublicasPld\ListedParty;
+use CumplimientoAbierto\ListasPublicasPld\Matcher;
+use CumplimientoAbierto\ListasPublicasPld\MatchReason;
+use CumplimientoAbierto\ListasPublicasPld\PartyMatch;
+use CumplimientoAbierto\ListasPublicasPld\Subject;
+use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
+
+final class MatcherTest extends TestCase
+{
+    #[TestWith(['Juan PRUEBA INVENTADO', 'juan prueba inventado'])]
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Prueba Inventado, Juan'])] // surnames first
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Antonio Prueba Inventado'])] // one name more
+    #[TestWith(['Juan Antonio PRUEBA INVENTADO', 'Juan Prueba Inventado'])] // one name less
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba'])] // one surname
+    #[TestWith(['Jose NANEZ FICTICIO', 'José Ñáñez Ficticio'])]
+    #[TestWith(['Juan DEL PRUEBA INVENTADO', 'Juan de Prueba Inventado'])] // particles do not count
+    #[TestWith(['Anna PRUEBA', 'Ana Prueba'])]
+    #[TestWith(['Vicente HINVENTEZ QUIJOTAL', 'Bisente Inbentes Kijotal'])] // sound the same
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventado'])] // one letter changed,
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventad'])] // one less
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventadro'])] // and one more
+    public function testSamePerson(string $listed, string $name): void
+    {
+        $this->assertCount(1, $this->matchName($listed, $name, true));
+        $this->assertCount(1, $this->matchName($name, $listed, true), 'The order does not matter');
+    }
+
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Supuesto'])] // only one word
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Inventado'])] // another first name
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventaro'])] // two words changed
+    #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruegan Inventado'])] // two letters of the same word
+    #[TestWith(['Juan PRUEBA', 'Juan Pruega'])] // one letter, but the name is too short
+    #[TestWith(['Rosa DE LA PRUEBA', 'Rosi de la Prueba'])] // too short even with its particles
+    #[TestWith(['Eva PRUEBA INVENTADO', 'Eda Prueba Inventado'])] // a letter of a short word
+    #[TestWith(['Juan PRUEBA INVENTADO SUPUESTO', 'Juan Prueba Inventaro Distinto'])] // one letter, and another surname
+    #[TestWith(['PRUEBA', 'Juan Prueba'])]
+    public function testAnotherPerson(string $listed, string $name): void
+    {
+        $this->assertSame([], $this->matchName($listed, $name, true));
+        $this->assertSame([], $this->matchName($name, $listed, true));
+    }
+
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Inventada del Norte'])]
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Inventada Norte S de RL de CV'])]
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Inventada del Norte'])]
+    #[TestWith(['INVENTADA, S.A.', 'Inventada'])]
+    #[TestWith(['SERVICIOS NORTE SUR CENTRO', 'Servicios del Norte Sur y Centro SA'])]
+    #[TestWith(['COMPAÑÍA 3 INVENTADOS', 'Compania 3 Inventados'])]
+    public function testSameCompany(string $listed, string $name): void
+    {
+        $this->assertCount(1, $this->matchName($listed, $name, false));
+        $this->assertCount(1, $this->matchName($name, $listed, false));
+    }
+
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora del Norte'])] // only common words
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Inventada'])]
+    #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Imaginada del Norte'])]
+    #[TestWith(['INVENTADA 3 ESTRELLAS', 'Inventada 5 Estrellas'])]
+    #[TestWith(['S.A. DE C.V.', 'S.A. de C.V.'])]
+    public function testAnotherCompany(string $listed, string $name): void
+    {
+        $this->assertSame([], $this->matchName($listed, $name, false));
+        $this->assertSame([], $this->matchName($name, $listed, false));
+    }
+
+    public function testPeopleAreNotComparedWithCompanies(): void
+    {
+        $matcher = new Matcher([new Subject('Juan Prueba Inventado', false)]);
+
+        $this->assertSame([], $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO')));
+    }
+
+    public function testMatchByAliasKeepsTheKeyOfEachSubject(): void
+    {
+        $matcher = new Matcher([
+            'cliente 7' => new Subject('Juan Ficticio Supuesto', true),
+            'cliente 8' => new Subject('Pedro Imaginario Fingido', true),
+            9 => new Subject('Supuesto Ficticio Juan', true),
+        ]);
+
+        $match = new PartyMatch(MatchReason::Name, 'Juan FICTICIO SUPUESTO');
+        $this->assertEquals(
+            ['cliente 7' => $match, 9 => $match],
+            $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', ['Juan FICTICIO SUPUESTO'])),
+        );
+    }
+
+    #[TestWith([1965, false])]
+    #[TestWith([1980, true])]
+    #[TestWith([null, false])] // unknown: it cannot be ruled out
+    public function testAnotherAge(?int $birthYear, bool $isAnotherAge): void
+    {
+        [$match] = (new Matcher([new Subject('Juan Prueba Inventado', true, $birthYear)]))
+            ->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', births: ['31 Jul 1965']));
+
+        $this->assertSame($isAnotherAge, $match->isAnotherAge);
+    }
+
+    #[TestWith(['PUIJ650731AB1', null, MatchReason::Rfc])]
+    #[TestWith([null, 'puij650731hslrnn09', MatchReason::Curp])]
+    public function testSameIdIsAlwaysAMatch(?string $rfc, ?string $curp, MatchReason $reason): void
+    {
+        $matcher = new Matcher([new Subject('Otro Nombre Distinto', true, 1999, $rfc, $curp)]);
+        $party = new ListedParty('1', true, 'Juan PRUEBA INVENTADO', births: ['1965'], rfcs: ['PUIJ-650731-AB1'], curps: ['PUIJ650731HSLRNN09']);
+
+        $this->assertEquals([new PartyMatch($reason, 'Juan PRUEBA INVENTADO')], $matcher->match($party));
+    }
+
+    #[TestWith(['XAXX010101000'])]
+    #[TestWith(['XEXX010101000'])]
+    #[TestWith([''])]
+    public function testSharedOrEmptyRfcIsNotAMatch(string $rfc): void
+    {
+        $matcher = new Matcher([new Subject('Otro Nombre Distinto', true, rfc: $rfc)]);
+
+        $this->assertSame([], $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', rfcs: [$rfc])));
+    }
+
+    /** @return array<array-key, PartyMatch> */
+    private function matchName(string $listed, string $name, bool $isIndividual): array
+    {
+        return (new Matcher([new Subject($name, $isIndividual)]))->match(new ListedParty('1', $isIndividual, $listed));
+    }
+}

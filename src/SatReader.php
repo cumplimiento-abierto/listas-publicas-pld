@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CumplimientoAbierto\ListasPublicasPld;
+
+use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
+use DateTimeImmutable;
+use Generator;
+
+/**
+ * Reads the lists of the SAT. They are written in Windows-1252; the values are returned in UTF-8.
+ */
+final class SatReader implements ListReader
+{
+    private const RFC_PATTERN = '/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u';
+
+    /** The header is the first row, or the third one after two lines of legends */
+    private const HEADER_MAX_ROW = 10;
+
+    private const MONTHS = [
+        'enero' => 1, 'febrero' => 2, 'marzo' => 3, 'abril' => 4, 'mayo' => 5, 'junio' => 6, 'julio' => 7,
+        'agosto' => 8, 'septiembre' => 9, 'octubre' => 10, 'noviembre' => 11, 'diciembre' => 12,
+    ];
+
+    /**
+     * Rows whose RFC does not identify anybody are skipped: by court order SAT replaces some of them with
+     * "XXXXXXXXXXXX", and others have the one shared by all foreigners.
+     *
+     * @return Generator<int, Taxpayer>
+     * @throws UnreadableListException
+     */
+    public function read(string $path): Generator
+    {
+        $file = $this->open($path);
+
+        try {
+            $header = $this->readHeader($file, $path);
+            $names = array_map($this->normalize(...), $header);
+            $rfcColumn = (int) array_search('rfc', $names, true);
+            $nameColumn = $this->findColumn($names, 'nombre', 'razon social');
+            $situationColumn = $this->findColumn($names, 'situacion', 'supuesto');
+            $dateColumns = [];
+
+            while (null !== ($row = $this->readRow($file))) {
+                $rfc = mb_strtoupper($row[$rfcColumn] ?? '');
+                if (1 !== preg_match(self::RFC_PATTERN, $rfc) || in_array($rfc, Taxpayer::SHARED_RFC, true)) {
+                    continue;
+                }
+
+                $situation = $row[$situationColumn] ?? '';
+                $dateColumns[$situation] ??= $this->findDateColumns($names, $this->normalize($situation));
+
+                yield new Taxpayer(
+                    $rfc,
+                    $row[$nameColumn] ?? '',
+                    $situation,
+                    $this->latestDate($row, $dateColumns[$situation]),
+                    array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), '')),
+                );
+            }
+        } finally {
+            fclose($file);
+        }
+    }
+
+    /**
+     * Only 69-B and 69-B Bis have a date, in the legend of the file.
+     */
+    public function updatedAt(string $path): ?DateTimeImmutable
+    {
+        $file = $this->open($path);
+        $legend = $this->readRow($file)[0] ?? '';
+        fclose($file);
+
+        if (1 !== preg_match('/actualizada al (\d{1,2}) de ([a-z]+) de (\d{4})/i', $legend, $match)) {
+            return null;
+        }
+
+        $month = self::MONTHS[strtolower($match[2])] ?? 0;
+
+        if (! checkdate($month, (int) $match[1], (int) $match[3])) {
+            return null;
+        }
+
+        return (new DateTimeImmutable('today'))->setDate((int) $match[3], $month, (int) $match[1]);
+    }
+
+    /**
+     * @return resource
+     * @throws UnreadableListException
+     */
+    private function open(string $path)
+    {
+        $file = is_file($path) ? fopen($path, 'rb') : false;
+        if (false === $file) {
+            throw new UnreadableListException("The file $path cannot be opened");
+        }
+
+        return $file;
+    }
+
+    /**
+     * @param resource $file
+     * @return non-empty-list<string>
+     * @throws UnreadableListException
+     */
+    private function readHeader($file, string $path): array
+    {
+        for ($i = 0; $i < self::HEADER_MAX_ROW && null !== ($row = $this->readRow($file)); $i++) {
+            if ([] !== $row && in_array('rfc', array_map($this->normalize(...), $row), true)) {
+                return $row;
+            }
+        }
+
+        throw new UnreadableListException("The file $path does not have a header with the RFC column");
+    }
+
+    /**
+     * @param resource $file
+     * @return list<string>|null
+     */
+    private function readRow($file): ?array
+    {
+        $row = fgetcsv($file, null, ',', '"', '');
+        if (false === $row) {
+            return null;
+        }
+
+        $row = array_map(strval(...), $row);
+        if (! mb_check_encoding($row, 'UTF-8')) {
+            $row = mb_convert_encoding($row, 'UTF-8', 'Windows-1252');
+        }
+
+        return array_map(trim(...), (array) preg_replace('/^\x{FEFF}|\s+/u', ' ', $row));
+    }
+
+    /** @param list<string> $names */
+    private function findColumn(array $names, string ...$needles): int
+    {
+        foreach ($names as $index => $name) {
+            foreach ($needles as $needle) {
+                if (str_contains($name, $needle)) {
+                    return $index;
+                }
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * In 69-B each situation has its own publication columns; the other lists have only one date of interest.
+     *
+     * @param list<string> $names
+     * @return list<int>
+     */
+    private function findDateColumns(array $names, string $situation): array
+    {
+        $columns = array_filter(
+            $names,
+            static fn (string $name): bool => str_starts_with($name, 'publicacion') && '' !== $situation && str_contains($name, $situation),
+        );
+        uasort($columns, static fn (string $a, string $b): int => str_contains($b, 'dof') <=> str_contains($a, 'dof'));
+
+        return array_keys($columns ?: array_filter($names, static fn (string $name): bool => str_starts_with($name, 'fecha')));
+    }
+
+    /**
+     * Some cells have more than one date ("23/02/2024 - 07/05/2021"): the most recent is the one in force.
+     *
+     * @param list<string> $row
+     * @param list<int> $columns
+     */
+    private function latestDate(array $row, array $columns): ?DateTimeImmutable
+    {
+        foreach ($columns as $column) {
+            preg_match_all('~\b(\d{2})/(\d{2})/(\d{4}|\d{2})\b~', $row[$column] ?? '', $matches, PREG_SET_ORDER);
+            $dates = [];
+            foreach ($matches as [, $day, $month, $year]) {
+                $year = 2 === strlen($year) ? 2000 + (int) $year : (int) $year;
+                if (checkdate((int) $month, (int) $day, $year)) {
+                    $dates[] = sprintf('%04d-%s-%s', $year, $month, $day);
+                }
+            }
+            if ([] !== $dates) {
+                return new DateTimeImmutable(max($dates));
+            }
+        }
+
+        return null;
+    }
+
+    private function normalize(string $value): string
+    {
+        return strtr(mb_strtolower($value), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u']);
+    }
+}
