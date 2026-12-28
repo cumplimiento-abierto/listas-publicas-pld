@@ -19,6 +19,10 @@
         <testsuite name="Default">
             <directory>tests/Unit</directory>
         </testsuite>
+        <!-- takes long: composer dev:performance -->
+        <testsuite name="Performance">
+            <directory>tests/Performance</directory>
+        </testsuite>
         <!-- uses the network: composer dev:sources -->
         <testsuite name="Sources">
             <directory>tests/Sources</directory>

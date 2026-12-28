@@ -22,6 +22,9 @@ composer dev:build
 # Cambia a propósito la regla que compara y exige que las pruebas lo noten (necesita PCOV o Xdebug)
 composer dev:mutation
 
+# Lee listas inventadas de 300,000 registros con un límite de memoria, e informa el tiempo
+composer dev:performance
+
 # Descarga las listas reales y comprueba que ninguna fuente cambió (usa la red)
 composer dev:sources
 ```
