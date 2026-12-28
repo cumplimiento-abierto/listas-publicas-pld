@@ -116,6 +116,20 @@ final class MatcherTest extends TestCase
         $this->assertSame($isAnotherAge, $match->isAnotherAge);
     }
 
+    #[TestWith(['PUIJ650731XX0', '31 Jul 1965', false])]
+    #[TestWith(['PUIJ650731XX0', '31 Jul 1980', true])]
+    #[TestWith(['PUIJ050731XX0', '31 Jul 2005', false])] // it could be from either century
+    #[TestWith(['PUIJ050731XX0', '31 Jul 1905', false])]
+    #[TestWith(['PUIJ050731XX0', '31 Jul 1965', true])]
+    #[TestWith(['XEXX010101000', '31 Jul 1965', false])]
+    public function testAnotherAgeByTheRfc(string $rfc, string $birth, bool $isAnotherAge): void
+    {
+        [$match] = (new Matcher([new Subject('Juan Prueba Inventado', true, rfc: $rfc)]))
+            ->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', births: [$birth]));
+
+        $this->assertSame($isAnotherAge, $match->isAnotherAge);
+    }
+
     #[TestWith(['PUIJ650731AB1', null, MatchReason::Rfc])]
     #[TestWith([null, 'puij650731hslrnn09', MatchReason::Curp])]
     public function testSameIdIsAlwaysAMatch(?string $rfc, ?string $curp, MatchReason $reason): void

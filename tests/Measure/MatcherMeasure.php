@@ -43,6 +43,7 @@ final class MatcherMeasure
 
         $this->printFalseAlarms($people, $companies, $listed);
         $this->printFound($listed);
+        $this->printSameAge($listed);
 
         printf("\n%d segundos, %d MB de memoria\n", microtime(true) - $start, memory_get_peak_usage() / 1024 ** 2);
     }
@@ -77,7 +78,7 @@ final class MatcherMeasure
      */
     private function sample(array $taxpayers, bool $isIndividual, array $listed): array
     {
-        $listedRfcs = array_flip(array_merge(...array_map(static fn (ListedParty $party): array => $party->rfcs, $listed)));
+        $listedRfcs = array_flip(str_replace([' ', '-'], '', array_merge(...array_map(static fn (ListedParty $party): array => $party->rfcs, $listed))));
 
         $sample = [];
         foreach ($taxpayers as $taxpayer) {
@@ -97,12 +98,31 @@ final class MatcherMeasure
      */
     private function printFalseAlarms(array $people, array $companies, array $listed): void
     {
-        $subjects = [];
+        $byName = $byRfc = [];
         foreach ([...$people, ...$companies] as $taxpayer) {
             $isIndividual = $taxpayer->isIndividual();
-            $subjects[] = new Subject($taxpayer->name, $isIndividual, $isIndividual ? $this->birthYear($taxpayer->rfc) : null);
+            $byName[] = new Subject($taxpayer->name, $isIndividual, $isIndividual ? $this->birthYear($taxpayer->rfc) : null);
+            if ($isIndividual) {
+                $byRfc[] = new Subject($taxpayer->name, true, rfc: $taxpayer->rfc);
+            }
         }
+        $alarms = $this->falseAlarms($byName, $listed);
 
+        printf("Falsas alarmas por cada 1,000, con %d personas y %d empresas\n", count($people), count($companies));
+        $this->printPerThousand('Personas, con año de nacimiento', $alarms['sameAge'], $people);
+        $this->printPerThousand('Personas, sin año de nacimiento', $alarms['people'], $people);
+        $this->printPerThousand('Personas, sólo con su RFC', $this->falseAlarms($byRfc, $listed)['sameAge'], $people);
+        $this->printPerThousand('Empresas', $alarms['companies'], $companies);
+        $this->printPerThousand('Personas listadas, con otra de la lista', ...$this->mistakenForEachOther($listed));
+    }
+
+    /**
+     * @param list<Subject> $subjects
+     * @param list<ListedParty> $listed
+     * @return array{companies: array<array-key, true>, people: array<array-key, true>, sameAge: array<array-key, true>}
+     */
+    private function falseAlarms(array $subjects, array $listed): array
+    {
         $matcher = new Matcher($subjects);
         $alarms = ['companies' => [], 'people' => [], 'sameAge' => []];
         foreach ($listed as $party) {
@@ -114,11 +134,7 @@ final class MatcherMeasure
             }
         }
 
-        printf("Falsas alarmas por cada 1,000, con %d personas y %d empresas\n", count($people), count($companies));
-        $this->printPerThousand('Personas, con año de nacimiento', $alarms['sameAge'], $people);
-        $this->printPerThousand('Personas, sin año de nacimiento', $alarms['people'], $people);
-        $this->printPerThousand('Empresas', $alarms['companies'], $companies);
-        $this->printPerThousand('Personas listadas, con otra de la lista', ...$this->mistakenForEachOther($listed));
+        return $alarms;
     }
 
     /**
@@ -196,6 +212,28 @@ final class MatcherMeasure
             }
             $this->printRow($variant, implode('  ', $percentages));
         }
+    }
+
+    /**
+     * How many of the listed people are not ruled out by the year in their own RFC or CURP.
+     *
+     * @param list<ListedParty> $listed
+     */
+    private function printSameAge(array $listed): void
+    {
+        $total = $sameAge = 0;
+        foreach ($listed as $party) {
+            // without the RFC and the CURP, that are always a match
+            $byName = new ListedParty($party->id, true, $party->name, births: $party->births);
+            foreach ($party->isIndividual ? [...$party->rfcs, ...$party->curps] : [] as $id) {
+                foreach ((new Matcher([new Subject($party->name, true, rfc: $id)]))->match($byName) as $match) {
+                    $total++;
+                    $sameAge += $match->isAnotherAge ? 0 : 1;
+                }
+            }
+        }
+
+        $this->printRow('Nacieron en el año de su RFC o CURP', sprintf('%6.1f %% de %5d', 100 * $sameAge / max(1, $total), $total));
     }
 
     /**

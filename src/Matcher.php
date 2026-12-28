@@ -47,7 +47,7 @@ final class Matcher
                 $this->byWord[(int) $subject->isIndividual][$word][] = $key;
             }
             foreach ([$subject->rfc, $subject->curp] as $id) {
-                $id = $this->normalizeId((string) $id);
+                $id = MexicanId::normalize((string) $id);
                 if ('' !== $id && ! in_array($id, Taxpayer::SHARED_RFC, true)) {
                     $this->byId[$id][] = $key;
                 }
@@ -62,7 +62,7 @@ final class Matcher
 
         foreach ([[MatchReason::Rfc, $party->rfcs], [MatchReason::Curp, $party->curps]] as [$reason, $ids]) {
             foreach ($ids as $id) {
-                foreach ($this->byId[$this->normalizeId($id)] ?? [] as $key) {
+                foreach ($this->byId[MexicanId::normalize($id)] ?? [] as $key) {
                     $matches[$key] ??= new PartyMatch($reason, $party->name);
                 }
             }
@@ -70,8 +70,9 @@ final class Matcher
 
         foreach ([$party->name, ...$party->aliases] as $name) {
             foreach ($this->withName($name, $party->isIndividual) as $key) {
-                $year = $this->subjects[$key]->birthYear;
-                $matches[$key] ??= new PartyMatch(MatchReason::Name, $name, null !== $year && ! $party->couldBeBornIn($year));
+                $years = $this->subjects[$key]->birthYears();
+                $isAnotherAge = [] !== $years && [] === array_filter($years, $party->couldBeBornIn(...));
+                $matches[$key] ??= new PartyMatch(MatchReason::Name, $name, $isAnotherAge);
             }
         }
 
@@ -141,10 +142,5 @@ final class Matcher
         return count($same) >= 2
             && count($same) === min(count($one), count($other))
             && [] !== array_diff($same, self::COMMON_COMPANY_WORDS);
-    }
-
-    private function normalizeId(string $id): string
-    {
-        return (string) preg_replace('/[^A-ZÑ&0-9]/u', '', mb_strtoupper($id));
     }
 }
