@@ -22,6 +22,9 @@ composer dev:build
 # Cambia a propósito la regla que compara y exige que las pruebas lo noten (necesita PCOV o Xdebug)
 composer dev:mutation
 
+# Lee archivos dañados al azar: sólo pueden leerse bien o lanzar una ListException
+composer dev:robustness
+
 # Lee listas inventadas de 300,000 registros con un límite de memoria, e informa el tiempo
 composer dev:performance
 

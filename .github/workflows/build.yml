@@ -153,7 +153,7 @@ jobs:
       - name: Install project dependencies
         run: composer upgrade --no-interaction --no-progress --prefer-dist ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --prefer-stable' || '' }}
       - name: Tests (phpunit)
-        run: php vendor/bin/phpunit --testdox
+        run: php vendor/bin/phpunit --testsuite Default,Robustness --testdox
 
   coverage:
     name: Code coverage
