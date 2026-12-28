@@ -7,11 +7,9 @@ on:
     branches: [ "main" ]
     paths:
       - '.github/workflows/sources.yml'
-      - 'src/PublishedList.php'
-      - 'src/SatPublicationPage.php'
-      - 'src/ListDownloader.php'
-      - 'src/*Reader.php'
-      - 'src/XmlFile.php'
+      - 'src/**'
+      - '!src/Matcher.php'
+      - '!src/NameWords.php'
       - 'tests/Sources/**'
   schedule:
     - cron: '0 15 * * 1' # monday 15:00
