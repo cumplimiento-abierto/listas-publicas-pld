@@ -11,19 +11,25 @@ on:
 permissions:
   contents: read
 
-# Actions
-# shivammathur/setup-php@v2 https://github.com/marketplace/actions/setup-php-action
+# a new push to a pull request cancels the previous run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned by commit, Dependabot updates them
+# shivammathur/setup-php https://github.com/marketplace/actions/setup-php-action
 
 jobs:
 
   composer-normalize:
     name: Composer normalization
     runs-on: "ubuntu-latest"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
@@ -32,15 +38,18 @@ jobs:
           fail-fast: true
       - name: Composer normalize
         run: composer-normalize --dry-run
+      - name: Composer validate
+        run: composer validate --strict
 
   phpcs:
     name: Code style (phpcs)
     runs-on: "ubuntu-latest"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
@@ -53,11 +62,12 @@ jobs:
   php-cs-fixer:
     name: Code style (php-cs-fixer)
     runs-on: "ubuntu-latest"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
@@ -70,11 +80,12 @@ jobs:
   phpstan:
     name: Code analysis (phpstan)
     runs-on: "ubuntu-latest"
+    timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
@@ -86,7 +97,7 @@ jobs:
         shell: bash
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
@@ -95,20 +106,30 @@ jobs:
         run: composer upgrade --no-interaction --no-progress --prefer-dist
       - name: PHPStan
         run: phpstan analyse --no-progress --verbose
+      - name: Known vulnerabilities
+        run: composer audit
 
   tests:
-    name: Test on PHP ${{ matrix.php-version }}
-    runs-on: "ubuntu-latest"
+    name: Test on PHP ${{ matrix.php-version }} (${{ matrix.os }}, ${{ matrix.dependencies }})
+    runs-on: "${{ matrix.os }}-latest"
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
-        php-version: ['8.2', '8.3', '8.4', '8.5']
+        os: ['ubuntu']
+        php-version: ['8.2', '8.3', '8.4', '8.5', '8.6']
+        dependencies: ['highest']
+        include:
+          - { os: 'ubuntu', php-version: '8.2', dependencies: 'lowest' }
+          - { os: 'windows', php-version: '8.4', dependencies: 'highest' }
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: ${{ matrix.php-version }}
+          extensions: dom, intl, libxml, mbstring, simplexml, xmlreader
           coverage: none
           tools: composer:v2
         env:
@@ -118,12 +139,50 @@ jobs:
         shell: bash
         run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.json') }}
           restore-keys: ${{ runner.os }}-composer-
       - name: Install project dependencies
-        run: composer upgrade --no-interaction --no-progress --prefer-dist
+        run: composer upgrade --no-interaction --no-progress --prefer-dist ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --prefer-stable' || '' }}
       - name: Tests (phpunit)
-        run: vendor/bin/phpunit --testdox
+        run: php vendor/bin/phpunit --testdox
+
+  coverage:
+    name: Code coverage
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:v2
+        env:
+          fail-fast: true
+      - name: Install project dependencies
+        run: composer upgrade --no-interaction --no-progress --prefer-dist
+      - name: Coverage in the summary of the run
+        shell: bash
+        run: |
+          php vendor/bin/phpunit --no-progress --colors=never --coverage-text=build/coverage.txt
+          { echo '```'; cat build/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  # The only check to require on the branch rules: it does not change when the matrix does
+  build-ok:
+    name: Build OK
+    if: always()
+    needs: [composer-normalize, phpcs, php-cs-fixer, phpstan, tests, coverage]
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 5
+    steps:
+      - name: Every job must succeed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "$RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done
