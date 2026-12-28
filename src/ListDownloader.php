@@ -41,15 +41,15 @@ final class ListDownloader
     public function download(PublishedList $list, string $destination, ?string $url = null): DownloadedList
     {
         $url ??= $list->url();
-        $temporary = $destination . '.part';
+        $partial = new PartialFile($destination);
 
         try {
             $response = $this->client->request('GET', $url, [
-                RequestOptions::SINK => $temporary,
+                RequestOptions::SINK => $partial->path,
                 RequestOptions::HTTP_ERRORS => true,
             ]);
             $reader = $list->reader();
-            $records = iterator_count($reader->read($temporary));
+            $records = iterator_count($reader->read($partial->path));
             if (0 === $records) {
                 throw new UnreadableListException("The file downloaded from $url has no records");
             }
@@ -59,17 +59,13 @@ final class ListDownloader
                     "The file downloaded from $url has $records records and the copy in $destination has $previous: it may be cut",
                 );
             }
-            $updatedAt = $reader->updatedAt($temporary);
+            $updatedAt = $reader->updatedAt($partial->path);
 
-            if (! rename($temporary, $destination)) {
-                throw new DownloadException("Unable to write $destination");
-            }
+            $partial->replaceDestination();
         } catch (GuzzleException $exception) {
             throw new DownloadException("Unable to download $url: {$exception->getMessage()}", previous: $exception);
         } finally {
-            if (is_file($temporary)) {
-                unlink($temporary);
-            }
+            $partial->delete();
         }
 
         $modifiedAt = DateTimeImmutable::createFromFormat(

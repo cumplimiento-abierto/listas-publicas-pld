@@ -10,8 +10,13 @@ use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\ListDownloader;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
 use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
+use GuzzleHttp\Client;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\Attributes\TestWith;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 final class ListDownloaderTest extends TestCase
 {
@@ -30,7 +35,7 @@ final class ListDownloaderTest extends TestCase
     protected function tearDown(): void
     {
         date_default_timezone_set($this->timezone);
-        $this->assertFileDoesNotExist($this->destination . '.part');
+        $this->assertSame([], glob($this->destination . '*.part'));
         unlink($this->destination);
     }
 
@@ -123,6 +128,50 @@ final class ListDownloaderTest extends TestCase
             $this->assertStringContainsString(PublishedList::Article69B->url(), $exception->getMessage());
             $this->assertStringEqualsFile($this->destination, 'last good copy');
         }
+    }
+
+    public function testTwoDownloadsToTheSameDestinationDoNotInterfere(): void
+    {
+        $list = self::listWith(10);
+        $other = new ListDownloader($this->clientWith(new Response(200, [], $list)));
+        $handler = function (RequestInterface $request, array $options) use ($list, $other): PromiseInterface {
+            $this->assertIsString($options['sink']);
+            file_put_contents($options['sink'], substr($list, 0, 100));
+            $other->download(PublishedList::NotLocated, $this->destination);
+            file_put_contents($options['sink'], substr($list, 100), FILE_APPEND);
+
+            /** @var PromiseInterface<ResponseInterface, mixed> $promise */
+            $promise = Create::promiseFor(new Response());
+
+            return $promise;
+        };
+
+        $downloaded = (new ListDownloader(new Client(['handler' => $handler])))->download(PublishedList::NotLocated, $this->destination);
+
+        $this->assertSame(10, $downloaded->records);
+        $this->assertStringEqualsFile($this->destination, $list);
+    }
+
+    public function testDestinationThatCannotBeWritten(): void
+    {
+        $folder = $this->destination . '-folder';
+        mkdir($folder);
+
+        try {
+            (new ListDownloader($this->clientWith(new Response(200, [], self::listWith(1)))))->download(PublishedList::NotLocated, $folder);
+            $this->fail('A folder was replaced by a list');
+        } catch (DownloadException $exception) {
+            $this->assertSame("Unable to write $folder", $exception->getMessage());
+        } finally {
+            rmdir($folder);
+        }
+    }
+
+    public function testFolderThatDoesNotExist(): void
+    {
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('does not exist');
+        (new ListDownloader($this->clientWith(new Response(200))))->download(PublishedList::NotLocated, $this->destination . '-folder/list.csv');
     }
 
     private static function listWith(int $records): string
