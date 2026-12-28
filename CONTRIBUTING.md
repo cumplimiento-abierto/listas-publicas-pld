@@ -19,6 +19,9 @@ composer dev:tools
 # Corrige el estilo, lo verifica y corre las pruebas
 composer dev:build
 
+# Cambia a propósito la regla que compara y exige que las pruebas lo noten (necesita PCOV o Xdebug)
+composer dev:mutation
+
 # Descarga las listas reales y comprueba que ninguna fuente cambió (usa la red)
 composer dev:sources
 ```

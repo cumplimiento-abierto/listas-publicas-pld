@@ -178,11 +178,33 @@ jobs:
           php vendor/bin/phpunit --no-progress --colors=never --coverage-text=build/coverage.txt
           { echo '```'; cat build/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+  mutation:
+    name: Mutation testing
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:v2
+        env:
+          fail-fast: true
+      - name: Install tools
+        run: php tools/install.php infection
+      - name: Install project dependencies
+        run: composer upgrade --no-interaction --no-progress --prefer-dist
+      - name: Infection
+        run: composer dev:mutation
+
   # The only check to require on the branch rules: it does not change when the matrix does
   build-ok:
     name: Build OK
     if: always()
-    needs: [composer-normalize, phpcs, php-cs-fixer, phpstan, tests, coverage]
+    needs: [composer-normalize, phpcs, php-cs-fixer, phpstan, tests, coverage, mutation]
     runs-on: "ubuntu-latest"
     timeout-minutes: 5
     steps:

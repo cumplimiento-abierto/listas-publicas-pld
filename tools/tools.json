@@ -7,6 +7,10 @@
         "url": "https://github.com/staabm/annotate-pull-request-from-checkstyle/releases/download/1.8.7/cs2pr",
         "sha256": "e514a1aee959fddab8e5da187adf98253d1687b95e4a5251a038abe0ede38420"
     },
+    "infection": {
+        "url": "https://github.com/infection/infection/releases/download/0.35.16/infection.phar",
+        "sha256": "151ebb47ad0d5b74529c35cc774d370e33f94496e337ba05f7e166452fdaa649"
+    },
     "php-cs-fixer": {
         "url": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/releases/download/v3.89.2/php-cs-fixer.phar",
         "sha256": "66ab5a49212208edfd185da855ca965f1eaa5f2f00aad8c2091cb6a092897a17"

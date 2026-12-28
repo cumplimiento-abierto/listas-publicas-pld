@@ -59,6 +59,7 @@
             "@php tools/php-cs-fixer fix --verbose",
             "@php tools/phpcbf --colors -sp"
         ],
+        "dev:mutation": "@php tools/infection --no-progress --show-mutations=0 --threads=max --filter=src/Matcher.php,src/NameWords.php",
         "dev:sources": [
             "Composer\\Config::disableProcessTimeout",
             "@php vendor/bin/phpunit --testsuite Sources --testdox"
@@ -74,6 +75,7 @@
         "dev:build": "DEV: run dev:fix-style and dev:tests, run before pull request",
         "dev:check-style": "DEV: search for code style errors using composer-normalize, php-cs-fixer and phpcs",
         "dev:fix-style": "DEV: fix code style errors using composer-normalize, php-cs-fixer and phpcbf",
+        "dev:mutation": "DEV: change the comparison on purpose to check that the tests notice it (needs PCOV or Xdebug)",
         "dev:sources": "DEV: download the real lists to check that no source moved or changed its file (uses the network)",
         "dev:test": "DEV: run @dev:check-style, phpunit and phpstan",
         "dev:tools": "DEV: install the tools of tools/tools.json"
