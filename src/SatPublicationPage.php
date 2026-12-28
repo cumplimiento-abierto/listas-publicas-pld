@@ -41,7 +41,7 @@ final class SatPublicationPage
 
         $names = [];
         foreach (PublishedList::cases() as $list) {
-            $names[strtolower($list->fileName())] = $list->value;
+            $names[strtolower(basename($list->url()))] = $list->value;
         }
 
         $links = [];
