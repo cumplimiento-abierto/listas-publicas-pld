@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit;
 
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\DownloadException;
+use CumplimientoAbierto\ListasPublicasPld\Exceptions\ShrunkenListException;
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\ListDownloader;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
@@ -84,6 +85,35 @@ final class ListDownloaderTest extends TestCase
         }
     }
 
+    public function testACutListDoesNotReplaceTheLastGoodCopy(): void
+    {
+        $complete = self::listWith(100);
+        file_put_contents($this->destination, $complete);
+        $client = $this->clientWith(new Response(200, [], substr($complete, 0, intdiv(strlen($complete), 2))));
+
+        try {
+            (new ListDownloader($client))->download(PublishedList::NotLocated, $this->destination);
+            $this->fail('A cut list was accepted');
+        } catch (ShrunkenListException $exception) {
+            $this->assertMatchesRegularExpression('/ 50 records .* has 100/', $exception->getMessage());
+            $this->assertStringEqualsFile($this->destination, $complete);
+        }
+    }
+
+    #[TestWith([100, 80, 0.8])]
+    #[TestWith([100, 50, 0.5])]
+    #[TestWith([4, 3, 0.8])]
+    #[TestWith([100, 1, 0.0])]
+    public function testAListCanShrinkUpToTheLimit(int $previous, int $records, float $minimumRatio): void
+    {
+        file_put_contents($this->destination, self::listWith($previous));
+        $client = $this->clientWith(new Response(200, [], self::listWith($records)));
+
+        $downloaded = (new ListDownloader($client, $minimumRatio))->download(PublishedList::NotLocated, $this->destination);
+
+        $this->assertSame($records, $downloaded->records);
+    }
+
     public function testHttpErrorDoesNotReplaceTheLastGoodCopy(): void
     {
         try {
@@ -93,5 +123,10 @@ final class ListDownloaderTest extends TestCase
             $this->assertStringContainsString(PublishedList::Article69B->url(), $exception->getMessage());
             $this->assertStringEqualsFile($this->destination, 'last good copy');
         }
+    }
+
+    private static function listWith(int $records): string
+    {
+        return "RFC,RAZON SOCIAL,SUPUESTO\r\n" . str_repeat("INV010203GH5,INVENTADA SA DE CV,NO LOCALIZADOS\r\n", $records);
     }
 }
