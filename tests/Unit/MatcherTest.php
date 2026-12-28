@@ -23,6 +23,10 @@ final class MatcherTest extends TestCase
     #[TestWith(['Juan DEL PRUEBA INVENTADO', 'Juan de Prueba Inventado'])] // particles do not count
     #[TestWith(['Anna PRUEBA', 'Ana Prueba'])]
     #[TestWith(['Vicente HINVENTEZ QUIJOTAL', 'Bisente Inbentes Kijotal'])] // sound the same
+    #[TestWith(['Maria PRUEBA INVENTADO', 'Ma. Prueba Inventado'])]
+    #[TestWith(['Francisco PRUEBA INVENTADO', 'Fco. Prueba Inventado'])]
+    #[TestWith(['Guadalupe PRUEBA', 'Gpe. Prueba'])]
+    #[TestWith(['Juan HERNANDEZ GONZALEZ', 'Juan Hdez. Glez.'])]
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventado'])] // one letter changed,
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventad'])] // one less
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventadro'])] // and one more

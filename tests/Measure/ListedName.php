@@ -17,6 +17,10 @@ final readonly class ListedName
 
     private const ACCENTS = ['a' => 'á', 'e' => 'é', 'i' => 'í', 'o' => 'ó', 'u' => 'ú', 'A' => 'Á', 'E' => 'É', 'I' => 'Í', 'O' => 'Ó', 'U' => 'Ú'];
 
+    private const ABBREVIATIONS = [
+        'MARIA' => 'Ma.', 'FRANCISCO' => 'Fco.', 'GUADALUPE' => 'Gpe.', 'HERNANDEZ' => 'Hdez.', 'GONZALEZ' => 'Glez.', 'MARTINEZ' => 'Mtz.',
+    ];
+
     /** @var list<string> */
     private array $names;
 
@@ -52,6 +56,12 @@ final readonly class ListedName
 
         if (count($this->surnames) > 1) {
             yield ['Sin el segundo apellido', $names . ' ' . implode(' ', array_slice($this->surnames, 0, -1))];
+        }
+
+        $words = [...$this->names, ...$this->surnames];
+        $abbreviated = array_map(static fn (string $word): string => self::ABBREVIATIONS[strtoupper($word)] ?? $word, $words);
+        if ($words !== $abbreviated) {
+            yield ['Con abreviaturas («Ma.», «Hdez.»)', implode(' ', $abbreviated)];
         }
 
         yield ['Con una letra distinta', $this->withAnotherLetter()];

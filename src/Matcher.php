@@ -13,7 +13,7 @@ namespace CumplimientoAbierto\ListasPublicasPld;
  * - Companies: all the words of the shortest name are in the other one, at least two and one of them not generic; or both
  *   have the same words.
  *
- * Accents, particles, kinds of company and letters that sound the same do not count.
+ * Accents, particles, abbreviations ("Ma."), kinds of company and letters that sound the same do not count.
  */
 final class Matcher
 {

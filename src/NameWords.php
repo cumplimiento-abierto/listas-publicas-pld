@@ -15,6 +15,13 @@ final class NameWords
 {
     private const PARTICLES = ['DE', 'DEL', 'LA', 'LAS', 'LOS', 'Y', 'DA', 'DI', 'VON', 'VAN', 'EL', 'AL', 'BIN', 'IBN'];
 
+    /** Common in Mexican documents. Only the ones that cannot be another name. */
+    private const ABBREVIATIONS = [
+        'MA' => 'MARIA', 'FCO' => 'FRANCISCO', 'FRCO' => 'FRANCISCO', 'GPE' => 'GUADALUPE',
+        'HDEZ' => 'HERNANDEZ', 'HDZ' => 'HERNANDEZ', 'GLEZ' => 'GONZALEZ', 'GZZ' => 'GONZALEZ', 'RDZ' => 'RODRIGUEZ',
+        'MTZ' => 'MARTINEZ', 'GTZ' => 'GUTIERREZ', 'LPZ' => 'LOPEZ',
+    ];
+
     /** Letters that sound the same in Spanish. The order matters. */
     private const SOUNDS = [
         'SCH' => 'S', 'PH' => 'F', 'LL' => 'Y', 'CE' => 'SE', 'CI' => 'SI', 'Z' => 'S', 'V' => 'B',
@@ -46,6 +53,7 @@ final class NameWords
         $words = [];
         foreach (array_diff(self::split('/[^A-Z]+/', $name), self::PARTICLES) as $word) {
             if (strlen($word) > 1) {
+                $word = self::ABBREVIATIONS[$word] ?? $word;
                 $words[] = (string) preg_replace('/(.)\1+/', '$1', str_replace(array_keys(self::SOUNDS), self::SOUNDS, $word));
             }
         }
