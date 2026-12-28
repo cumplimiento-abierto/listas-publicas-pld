@@ -28,15 +28,23 @@ final class SatPublicationPage
     /** Where SAT has its files */
     public const HOSTS = ['sat.gob.mx', 'wu1agsprosta001.blob.core.windows.net'];
 
+    private readonly ClientInterface $client;
+
     /**
+     * @param ClientInterface|null $client yours, for example with a proxy. Give it a RetryHandler to keep the retries
      * @param list<string> $hosts where the lists can be, including the subdomains. When SAT moves to another one, check
      * it and add it: [...SatPublicationPage::HOSTS, 'new.example']
      */
     public function __construct(
-        private readonly ClientInterface $client = new Client([RequestOptions::CONNECT_TIMEOUT => 10, RequestOptions::TIMEOUT => 60]),
+        ?ClientInterface $client = null,
         private readonly string $url = self::URL,
         private readonly array $hosts = self::HOSTS,
     ) {
+        $this->client = $client ?? new Client([
+            'handler' => RetryHandler::create(),
+            RequestOptions::CONNECT_TIMEOUT => 10,
+            RequestOptions::TIMEOUT => 60,
+        ]);
     }
 
     /**

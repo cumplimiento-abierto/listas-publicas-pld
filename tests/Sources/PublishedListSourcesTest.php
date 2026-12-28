@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld\Tests\Sources;
 
+use CumplimientoAbierto\ListasPublicasPld\DownloadedList;
 use CumplimientoAbierto\ListasPublicasPld\ListDownloader;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
+use CumplimientoAbierto\ListasPublicasPld\RetryHandler;
 use CumplimientoAbierto\ListasPublicasPld\SatPublicationPage;
 use CumplimientoAbierto\ListasPublicasPld\SatReader;
 use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
+use GuzzleHttp\Client;
+use GuzzleHttp\RequestOptions;
+use GuzzleHttp\TransferStats;
 use PHPUnit\Framework\Attributes\TestWith;
 use ReflectionAttribute;
 use ReflectionMethod;
@@ -56,6 +61,38 @@ final class PublishedListSourcesTest extends TestCase
             $this->assertGreaterThanOrEqual($minimum, (new ListDownloader())->download($list, $path)->records);
         } finally {
             unlink($path);
+        }
+    }
+
+    public function testAListThatDidNotChangeIsNotDownloadedAgain(): void
+    {
+        $statuses = [];
+        $downloader = new ListDownloader(new Client([
+            'handler' => RetryHandler::create(),
+            RequestOptions::TIMEOUT => 180,
+            RequestOptions::ON_STATS => static function (TransferStats $stats) use (&$statuses): void {
+                $statuses[] = $stats->getResponse()?->getStatusCode();
+            },
+        ]));
+        $oneOfEachSource = [PublishedList::ReducedSurcharges, PublishedList::OfacConsolidated, PublishedList::UnitedNations];
+        $folder = tempnam(sys_get_temp_dir(), 'pld') . '-folder';
+        mkdir($folder);
+
+        try {
+            $first = array_filter($downloader->downloadAll($oneOfEachSource, $folder), static fn (object $result): bool => $result instanceof DownloadedList);
+            $this->assertCount(3, $first);
+
+            $statuses = [];
+            $second = $downloader->downloadAll($oneOfEachSource, $folder, previous: $first);
+        } finally {
+            array_map(unlink(...), [substr($folder, 0, -7), ...glob("$folder/*") ?: []]);
+            rmdir($folder);
+        }
+
+        $this->assertCount(3, array_keys($statuses, 304, true), 'A source stopped answering that its file did not change');
+        foreach ($second as $result) {
+            $this->assertInstanceOf(DownloadedList::class, $result);
+            $this->assertFalse($result->changed);
         }
     }
 

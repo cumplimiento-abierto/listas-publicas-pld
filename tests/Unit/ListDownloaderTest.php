@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit;
 
+use CumplimientoAbierto\ListasPublicasPld\DownloadedList;
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\DownloadException;
+use CumplimientoAbierto\ListasPublicasPld\Exceptions\ListException;
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\ShrunkenListException;
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\ListDownloader;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
 use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Psr7\Response;
@@ -23,6 +28,9 @@ final class ListDownloaderTest extends TestCase
     private string $destination;
 
     private string $timezone;
+
+    /** @var list<RequestInterface> */
+    private array $requests = [];
 
     protected function setUp(): void
     {
@@ -42,7 +50,7 @@ final class ListDownloaderTest extends TestCase
     public function testDownload(): void
     {
         $body = self::fileContents('article-69b.csv');
-        $client = $this->clientWith(new Response(200, ['Last-Modified' => 'Wed, 16 Dec 2026 15:24:28 GMT'], $body));
+        $client = $this->clientWith(new Response(200, ['Last-Modified' => 'Wed, 16 Dec 2026 15:24:28 GMT', 'ETag' => '0x8DF5'], $body));
 
         $downloaded = (new ListDownloader($client))->download(PublishedList::Article69B, $this->destination);
 
@@ -51,6 +59,130 @@ final class ListDownloaderTest extends TestCase
         $this->assertSame('2026-12-16T15:24:28+00:00', $downloaded->modifiedAt?->format('c'));
         $this->assertSame([PublishedList::Article69B, $this->destination], [$downloaded->list, $downloaded->path]);
         $this->assertSame([5, '2026-11-30'], [$downloaded->records, $downloaded->updatedAt?->format('Y-m-d')]);
+        $this->assertSame([hash('sha256', $body), true, '0x8DF5'], [$downloaded->hash, $downloaded->changed, $downloaded->etag]);
+    }
+
+    public function testDoesNotDownloadAgainWhatDidNotChange(): void
+    {
+        $previous = $this->previousDownload();
+
+        $downloaded = (new ListDownloader($this->recordingClient(new Response(304))))
+            ->download(PublishedList::NotLocated, $this->destination, previous: $previous);
+
+        $this->assertSame('"v1"', $this->requests[0]->getHeaderLine('If-None-Match'));
+        $this->assertSame('Wed, 16 Dec 2026 15:24:28 GMT', $this->requests[0]->getHeaderLine('If-Modified-Since'));
+        $this->assertEquals($this->with($previous, ['changed' => false]), $downloaded);
+        $this->assertStringEqualsFile($this->destination, self::listWith(10));
+    }
+
+    public function testDownloadsAgainWhatChanged(): void
+    {
+        $previous = $this->previousDownload();
+
+        $downloaded = (new ListDownloader($this->recordingClient(new Response(200, ['ETag' => '"v2"'], self::listWith(11)))))
+            ->download(PublishedList::NotLocated, $this->destination, previous: $previous);
+
+        $this->assertSame([11, true, '"v2"', null], [$downloaded->records, $downloaded->changed, $downloaded->etag, $downloaded->modifiedAt]);
+        $this->assertStringEqualsFile($this->destination, self::listWith(11));
+    }
+
+    /** @param array<string, mixed> $changes */
+    #[TestWith([['list' => PublishedList::FirmDebts]])]
+    #[TestWith([['url' => 'https://nuevo.example/lista.csv']])]
+    #[TestWith([['hash' => 'of a copy that is not there anymore']])]
+    public function testDownloadsEverythingIfThePreviousOneIsNotTheCopy(array $changes): void
+    {
+        $previous = $this->with($this->previousDownload(), $changes);
+
+        $downloaded = (new ListDownloader($this->recordingClient(new Response(200, [], self::listWith(10)))))
+            ->download(PublishedList::NotLocated, $this->destination, previous: $previous);
+
+        $this->assertSame(['', ''], [$this->requests[0]->getHeaderLine('If-None-Match'), $this->requests[0]->getHeaderLine('If-Modified-Since')]);
+        $this->assertSame([10, false], [$downloaded->records, $downloaded->changed]);
+    }
+
+    public function testDownloadsEverythingIfTheCopyWasDeleted(): void
+    {
+        $previous = $this->previousDownload();
+        unlink($this->destination);
+
+        $downloaded = (new ListDownloader($this->recordingClient(new Response(200, [], self::listWith(10)))))
+            ->download(PublishedList::NotLocated, $this->destination, previous: $previous);
+
+        $this->assertSame('', $this->requests[0]->getHeaderLine('If-None-Match'));
+        $this->assertTrue($downloaded->changed);
+    }
+
+    #[TestWith(['dateGenerated="2026-12-28T00:00:09.111Z"', false])]
+    #[TestWith(["dateGenerated='2026-12-28T00:00:09.111Z'", false])]
+    #[TestWith(['dateGenerated="2026-12-28T00:00:09.111Z" another="attribute"', true])]
+    public function testTheDateWhenTheUnitedNationsGeneratedTheFileIsNotAChange(string $attribute, bool $changed): void
+    {
+        $old = self::fileContents('un.xml');
+        $new = (string) preg_replace('/dateGenerated="[^"]+"/', $attribute, $old);
+        file_put_contents($this->destination, $old);
+
+        $downloaded = (new ListDownloader($this->clientWith(new Response(200, [], $new))))->download(PublishedList::UnitedNations, $this->destination);
+
+        $this->assertSame([$changed, '2026-12-28'], [$downloaded->changed, $downloaded->updatedAt?->format('Y-m-d')]);
+        $this->assertStringEqualsFile($this->destination, $new);
+    }
+
+    public function testDownloadAll(): void
+    {
+        $folder = $this->destination . '-folder';
+        mkdir($folder);
+        file_put_contents("$folder/69-firmes.csv", self::listWith(100));
+        $previous = (new ListDownloader($this->recordingClient(new Response(200, ['ETag' => '"v1"'], self::listWith(5)))))
+            ->download(PublishedList::RevokedSeals, "$folder/69-csd-sin-efectos.csv");
+        $client = $this->clientByFile([
+            'Sentencias.csv' => new Response(404),
+            'Firmes.csv' => new Response(200, [], self::listWith(1)),
+            'nueva.csv' => new Response(200, [], self::listWith(3)),
+            'SDN.XML' => new Response(200, [], self::fileContents('error-page.html')),
+            'CSDsinefectos.csv' => new Response(304),
+            'consolidated.xml' => new Response(200, [], self::fileContents('un.xml')),
+        ]);
+
+        try {
+            $results = (new ListDownloader($client))->downloadAll(
+                [
+                    PublishedList::Convictions,
+                    PublishedList::FirmDebts,
+                    PublishedList::NotLocated,
+                    PublishedList::OfacSdn,
+                    PublishedList::RevokedSeals,
+                    PublishedList::UnitedNations,
+                ],
+                $folder,
+                ['69-no-localizados' => 'https://nuevo.example/nueva.csv'],
+                ['69-csd-sin-efectos' => $previous],
+            );
+            $files = array_map(basename(...), glob("$folder/*") ?: []);
+        } finally {
+            array_map(unlink(...), glob("$folder/*") ?: []);
+            rmdir($folder);
+        }
+
+        $this->assertSame([
+            '69-sentencias' => DownloadException::class,
+            '69-firmes' => ShrunkenListException::class,
+            '69-no-localizados' => 3,
+            'ofac-sdn' => UnreadableListException::class,
+            '69-csd-sin-efectos' => 5,
+            'onu' => 2,
+        ], array_map(static fn (DownloadedList|ListException $result): int|string => $result instanceof DownloadedList ? $result->records : $result::class, $results));
+        $this->assertSame(['69-csd-sin-efectos.csv', '69-firmes.csv', '69-no-localizados.csv', 'onu.xml'], $files);
+    }
+
+    public function testDownloadAllWithProblemsBeforeTheRequest(): void
+    {
+        $results = (new ListDownloader($this->clientByFile(['Firmes.csv' => new Response(200, [], self::listWith(1))])))
+            ->downloadAll([PublishedList::Convictions, PublishedList::FirmDebts], $this->destination . '-folder', ['69-sentencias' => 'https://']);
+
+        $this->assertContainsOnlyInstancesOf(DownloadException::class, $results);
+        $this->assertStringContainsString('is not valid', $results['69-sentencias']->getMessage());
+        $this->assertStringContainsString('does not exist', $results['69-firmes']->getMessage());
     }
 
     public function testDownloadFromAnotherUrl(): void
@@ -172,6 +304,36 @@ final class ListDownloaderTest extends TestCase
         $this->expectException(DownloadException::class);
         $this->expectExceptionMessage('does not exist');
         (new ListDownloader($this->clientWith(new Response(200))))->download(PublishedList::NotLocated, $this->destination . '-folder/list.csv');
+    }
+
+    private function previousDownload(): DownloadedList
+    {
+        $response = new Response(200, ['ETag' => '"v1"', 'Last-Modified' => 'Wed, 16 Dec 2026 15:24:28 GMT'], self::listWith(10));
+
+        return (new ListDownloader($this->clientWith($response)))->download(PublishedList::NotLocated, $this->destination);
+    }
+
+    /** @param array<string, mixed> $changes */
+    private function with(DownloadedList $downloaded, array $changes): DownloadedList
+    {
+        /** @phpstan-ignore argument.type */
+        return new DownloadedList(...array_merge(get_object_vars($downloaded), $changes));
+    }
+
+    private function recordingClient(Response $response): Client
+    {
+        $stack = HandlerStack::create(new MockHandler([$response]));
+        $stack->push(Middleware::mapRequest(fn (RequestInterface $request): RequestInterface => $this->requests[] = $request));
+
+        return new Client(['handler' => $stack]);
+    }
+
+    /** @param array<string, Response> $responses by the name of the file in the address */
+    private function clientByFile(array $responses): Client
+    {
+        return new Client(['handler' => HandlerStack::create(
+            static fn (RequestInterface $request, array $options): PromiseInterface => (new MockHandler([$responses[basename($request->getUri()->getPath())]]))($request, $options),
+        )]);
     }
 
     private static function listWith(int $records): string
