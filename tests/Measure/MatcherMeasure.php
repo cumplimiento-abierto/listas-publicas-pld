@@ -44,6 +44,7 @@ final class MatcherMeasure
         $this->printFalseAlarms($people, $companies, $listed);
         $this->printFound($listed);
         $this->printSameAge($listed);
+        $this->printAliases($listed);
 
         printf("\n%d segundos, %d MB de memoria\n", microtime(true) - $start, memory_get_peak_usage() / 1024 ** 2);
     }
@@ -234,6 +235,27 @@ final class MatcherMeasure
         }
 
         $this->printRow('Nacieron en el año de su RFC o CURP', sprintf('%6.1f %% de %5d', 100 * $sameAge / max(1, $total), $total));
+    }
+
+    /**
+     * The other variants are written by this script, with what the rule already knows. These ones are written by the source:
+     * how many aliases are found with only the main name. Many of them are nicknames, or another name altogether.
+     *
+     * @param list<ListedParty> $listed
+     */
+    private function printAliases(array $listed): void
+    {
+        foreach (['Personas, con un alias de su ficha' => true, 'Empresas, con un alias de su ficha' => false] as $label => $isIndividual) {
+            $total = $found = 0;
+            foreach ($listed as $party) {
+                if ($isIndividual === $party->isIndividual && [] !== $party->aliases) {
+                    $matcher = new Matcher(array_map(static fn (string $alias): Subject => new Subject($alias, $isIndividual), $party->aliases));
+                    $total += count($party->aliases);
+                    $found += count($matcher->match(new ListedParty($party->id, $isIndividual, $party->name)));
+                }
+            }
+            $this->printRow($label, sprintf('%6.1f %% de %5d', 100 * $found / max(1, $total), $total));
+        }
     }
 
     /**
