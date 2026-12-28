@@ -35,6 +35,24 @@ enum PublishedList: string
     /** Art. 69: digital seal certificate (CSD) revoked */
     case RevokedSeals = '69-csd-sin-efectos';
 
+    /** Art. 69: fines reduced under article 74 of the CFF */
+    case ReducedFines = '69-reduccion-multas';
+
+    /** Art. 69: surcharges reduced under article 21 of the CFF */
+    case ReducedSurcharges = '69-reduccion-recargos';
+
+    /** Art. 69: tax debts waived in a bankruptcy, article 146-B of the CFF */
+    case BankruptcyWaivers = '69-condonados-concurso';
+
+    /** Art. 69: tax debts waived by the decrees of 2015 */
+    case DecreeWaivers = '69-condonados-decreto';
+
+    /** Art. 69: investments returned to Mexico */
+    case ReturnedInvestments = '69-retorno-inversiones';
+
+    /** Art. 69: public entities that did not file their tax returns */
+    case NonFilingPublicEntities = '69-entes-publicos-omisos';
+
     /** OFAC (United States): specially designated nationals and blocked persons */
     case OfacSdn = 'ofac-sdn';
 
@@ -60,6 +78,12 @@ enum PublishedList: string
             self::CancelledDebts => self::SAT . 'Documents_AGR/Cancelados.csv',
             self::Convictions => self::SAT . 'Documents_AGR/Sentencias.csv',
             self::RevokedSeals => self::SAT . 'Documents_AGR/CSDsinefectos.csv',
+            self::ReducedFines => self::SAT . 'Documents_AGR/ReduccionArt74CFF.csv',
+            self::ReducedSurcharges => self::SAT . 'Cifras_SAT/Indef/Condonadosart21CFF.csv',
+            self::BankruptcyWaivers => self::SAT . 'Cifras_SAT/Indef/Condonadosart146BCFF.csv',
+            self::DecreeWaivers => self::SAT . 'Cifras_SAT/Indef/CondonadosporDecreto.csv',
+            self::ReturnedInvestments => self::SAT . 'Cifras_SAT/Indef/Retornoinversiones.csv',
+            self::NonFilingPublicEntities => self::SAT . 'Documents_AGR/EntespublicosydeGobiernoomisos.csv',
             self::OfacSdn => self::OFAC . 'SDN.XML',
             self::OfacConsolidated => self::OFAC . 'CONSOLIDATED.XML',
             self::UnitedNations => 'https://scsanctions.un.org/resources/xml/en/consolidated.xml',
