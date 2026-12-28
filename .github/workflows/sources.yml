@@ -1,0 +1,42 @@
+name: sources
+# Downloads the real lists: it warns when a source moves or changes its file.
+# It depends on third party servers, so it must not be a required check.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - '.github/workflows/sources.yml'
+      - 'src/PublishedList.php'
+      - 'src/SatPublicationPage.php'
+      - 'src/ListDownloader.php'
+      - 'src/*Reader.php'
+      - 'src/XmlFile.php'
+      - 'tests/Sources/**'
+  schedule:
+    - cron: '0 15 * * 1' # monday 15:00
+
+permissions:
+  contents: read
+
+jobs:
+
+  sources:
+    name: Official sources
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+        env:
+          fail-fast: true
+      - name: Install project dependencies
+        run: composer upgrade --no-interaction --no-progress --prefer-dist
+      - name: Tests with the real lists
+        run: php vendor/bin/phpunit --testsuite Sources --testdox
