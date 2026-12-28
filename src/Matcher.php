@@ -7,7 +7,7 @@ namespace CumplimientoAbierto\ListasPublicasPld;
 /**
  * Looks for a group of people and companies in the lists. A match is not an accusation: somebody has to review it.
  *
- * The same RFC or CURP is always a match. By name:
+ * The same RFC or CURP is always a match. The lists of the SAT are only compared by RFC, the others also by name:
  * - People: all the words of the shortest name are in the other one, at least two, in any order. If the shortest one has
  *   three or more, one of them can have a single different letter.
  * - Companies: all the words of the shortest name are in the other one, at least two and one of them not generic; or both
@@ -55,17 +55,48 @@ final class Matcher
         }
     }
 
+    /**
+     * Looks for everybody in a whole list. The same subject can have many matches: in the lists of the SAT each row is a
+     * different procedure, and all of them count.
+     *
+     * @param iterable<ListedParty|Taxpayer> $parties what a ListReader returns
+     * @return array<array-key, non-empty-list<PartyMatch>> by the key of each subject, the strongest first
+     */
+    public function search(iterable $parties): array
+    {
+        $found = [];
+        foreach ($parties as $party) {
+            foreach ($this->match($party) as $key => $match) {
+                $found[$key][] = $match;
+            }
+        }
+
+        $strongestFirst = static fn (PartyMatch $a, PartyMatch $b): int => $b->strength <=> $a->strength;
+        foreach ($found as $key => $matches) {
+            usort($matches, $strongestFirst);
+            $found[$key] = $matches;
+        }
+        uasort($found, static fn (array $a, array $b): int => $strongestFirst($a[0], $b[0]));
+
+        return $found;
+    }
+
     /** @return array<array-key, PartyMatch> by the key of each subject */
-    public function match(ListedParty $party): array
+    public function match(ListedParty|Taxpayer $party): array
     {
         $matches = [];
 
-        foreach ([[MatchReason::Rfc, $party->rfcs], [MatchReason::Curp, $party->curps]] as [$reason, $ids]) {
-            foreach ($ids as $id) {
+        $isTaxpayer = $party instanceof Taxpayer;
+        $ids = $isTaxpayer ? [[MatchReason::Rfc, [$party->rfc]]] : [[MatchReason::Rfc, $party->rfcs], [MatchReason::Curp, $party->curps]];
+        foreach ($ids as [$reason, $sameIds]) {
+            foreach ($sameIds as $id) {
                 foreach ($this->byId[MexicanId::normalize($id)] ?? [] as $key) {
-                    $matches[$key] ??= new PartyMatch($reason, $party->name);
+                    $matches[$key] ??= new PartyMatch($reason, $party, $party->name);
                 }
             }
+        }
+        if ($isTaxpayer) {
+            return $matches;
         }
 
         foreach ([$party->name, ...$party->aliases] as $name) {
@@ -85,14 +116,14 @@ final class Matcher
         $years = $subject->birthYears();
         $possible = array_filter($years, $party->couldBeBornIn(...));
         if ([] !== $years && [] === $possible) {
-            return new PartyMatch($reason, $name, true, 0);
+            return new PartyMatch($reason, $party, $name, true, 0);
         }
 
         // when the list does not have the date, any year is possible
         $isSameAge = [] !== $possible && ! $party->couldBeBornIn(0);
         $strength = $words + (int) (MatchReason::SameWords === $reason) + (int) $isSameAge;
 
-        return new PartyMatch($reason, $name, false, min($strength, PartyMatch::SAME_ID - 1));
+        return new PartyMatch($reason, $party, $name, false, min($strength, PartyMatch::SAME_ID - 1));
     }
 
     /** @return array<array-key, array{MatchReason, int}> why each one matches, and how many words are equal */

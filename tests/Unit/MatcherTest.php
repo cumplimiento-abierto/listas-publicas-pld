@@ -8,7 +8,9 @@ use CumplimientoAbierto\ListasPublicasPld\ListedParty;
 use CumplimientoAbierto\ListasPublicasPld\Matcher;
 use CumplimientoAbierto\ListasPublicasPld\MatchReason;
 use CumplimientoAbierto\ListasPublicasPld\PartyMatch;
+use CumplimientoAbierto\ListasPublicasPld\SatReader;
 use CumplimientoAbierto\ListasPublicasPld\Subject;
+use CumplimientoAbierto\ListasPublicasPld\Taxpayer;
 use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
 use PHPUnit\Framework\Attributes\TestWith;
 
@@ -99,11 +101,9 @@ final class MatcherTest extends TestCase
             9 => new Subject('Supuesto Ficticio Juan', true),
         ]);
 
-        $match = new PartyMatch(MatchReason::SameWords, 'Juan FICTICIO SUPUESTO', strength: 4);
-        $this->assertEquals(
-            ['cliente 7' => $match, 9 => $match],
-            $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', ['Juan FICTICIO SUPUESTO'])),
-        );
+        $party = new ListedParty('1', true, 'Juan PRUEBA INVENTADO', ['Juan FICTICIO SUPUESTO']);
+        $match = new PartyMatch(MatchReason::SameWords, $party, 'Juan FICTICIO SUPUESTO', strength: 4);
+        $this->assertEquals(['cliente 7' => $match, 9 => $match], $matcher->match($party));
     }
 
     #[TestWith(['Inventado Juan Prueba', MatchReason::SameWords, 4])]
@@ -112,7 +112,9 @@ final class MatcherTest extends TestCase
     #[TestWith(['Juan Pruega Inventado', MatchReason::OneLetter, 2])]
     public function testWhyAPersonMatchesAndHowStrong(string $name, MatchReason $reason, int $strength): void
     {
-        $this->assertEquals([new PartyMatch($reason, 'Juan PRUEBA INVENTADO', strength: $strength)], $this->matchName('Juan PRUEBA INVENTADO', $name, true));
+        $party = new ListedParty('1', true, 'Juan PRUEBA INVENTADO');
+
+        $this->assertEquals([new PartyMatch($reason, $party, $party->name, strength: $strength)], $this->matchName($party->name, $name, true));
     }
 
     #[TestWith(['Servicios Inventados del Norte', MatchReason::SameWords, 4])]
@@ -120,10 +122,9 @@ final class MatcherTest extends TestCase
     #[TestWith(['Servicio Inventado del Norte', MatchReason::SameWords, 4])]
     public function testWhyACompanyMatchesAndHowStrong(string $name, MatchReason $reason, int $strength): void
     {
-        $this->assertEquals(
-            [new PartyMatch($reason, 'SERVICIOS INVENTADOS DEL NORTE, S.A.', strength: $strength)],
-            $this->matchName('SERVICIOS INVENTADOS DEL NORTE, S.A.', $name, false),
-        );
+        $party = new ListedParty('1', false, 'SERVICIOS INVENTADOS DEL NORTE, S.A.');
+
+        $this->assertEquals([new PartyMatch($reason, $party, $party->name, strength: $strength)], $this->matchName($party->name, $name, false));
     }
 
     /** @param list<string> $births */
@@ -144,7 +145,9 @@ final class MatcherTest extends TestCase
     {
         $name = 'Uno Dos Tres Cuatro Cinco Seis Siete Ocho Nueve Diez';
 
-        $this->assertEquals([new PartyMatch(MatchReason::SameWords, $name, strength: 9)], $this->matchName($name, $name, false));
+        [$match] = $this->matchName($name, $name, false);
+
+        $this->assertSame(9, $match->strength);
     }
 
     public function testTheStrongestNameIsKept(): void
@@ -152,7 +155,7 @@ final class MatcherTest extends TestCase
         $matcher = new Matcher([new Subject('Juan Prueba Inventado', true)]);
         $party = new ListedParty('1', true, 'Juan PRUEBA', ['Juan PRUEBA INVENTADO', 'Inventado Juan PRUEBA', 'Juan INVENTADO']);
 
-        $this->assertEquals([new PartyMatch(MatchReason::SameWords, 'Juan PRUEBA INVENTADO', strength: 4)], $matcher->match($party));
+        $this->assertEquals([new PartyMatch(MatchReason::SameWords, $party, 'Juan PRUEBA INVENTADO', strength: 4)], $matcher->match($party));
     }
 
     #[TestWith([1965, false])]
@@ -187,7 +190,7 @@ final class MatcherTest extends TestCase
         $matcher = new Matcher([new Subject('Otro Nombre Distinto', true, 1999, $rfc, $curp)]);
         $party = new ListedParty('1', true, 'Juan PRUEBA INVENTADO', births: ['1965'], rfcs: ['PUIJ-650731-AB1'], curps: ['PUIJ650731HSLRNN09']);
 
-        $this->assertEquals([new PartyMatch($reason, 'Juan PRUEBA INVENTADO')], $matcher->match($party));
+        $this->assertEquals([new PartyMatch($reason, $party, 'Juan PRUEBA INVENTADO')], $matcher->match($party));
     }
 
     #[TestWith(['XAXX010101000'])]
@@ -198,6 +201,47 @@ final class MatcherTest extends TestCase
         $matcher = new Matcher([new Subject('Otro Nombre Distinto', true, rfc: $rfc)]);
 
         $this->assertSame([], $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', rfcs: [$rfc])));
+    }
+
+    public function testSearchInAListOfTheSatReturnsEveryRowOfTheSameRfc(): void
+    {
+        $matcher = new Matcher([
+            'proveedor 1' => new Subject('Otro Nombre Distinto', false, rfc: 'fic-010203-ab1'),
+            'proveedor 2' => new Subject('Datos & Inventos', false), // it is listed, but without RFC it is not found
+            'proveedor 3' => new Subject('Inventada del Norte', false, rfc: 'INV010203AB1'),
+        ]);
+
+        $found = $matcher->search((new SatReader())->read($this->filePath('article-69b.csv')));
+
+        $this->assertSame(['proveedor 1'], array_keys($found));
+        $this->assertSame(
+            [[MatchReason::Rfc, 'Definitivo'], [MatchReason::Rfc, 'Sentencia Favorable']],
+            array_map(
+                static fn (PartyMatch $match): array => [$match->reason, $match->party instanceof Taxpayer ? $match->party->situation : null],
+                $found['proveedor 1'],
+            ),
+        );
+    }
+
+    public function testSearchReturnsTheStrongestFirst(): void
+    {
+        $matcher = new Matcher([
+            'cliente 7' => new Subject('Juan Prueba Inventado', true, 1965),
+            'cliente 8' => new Subject('Pedro Ficticio Supuesto', true, rfc: 'FISP650731AB1'),
+        ]);
+
+        $found = $matcher->search([
+            new ListedParty('1', true, 'Juan PRUEBA INVENTADO', births: ['1980']),
+            new ListedParty('2', true, 'Juan PRUEBA'),
+            new ListedParty('3', true, 'Juan PRUEBA INVENTADO', births: ['1965']),
+            new ListedParty('4', true, 'Pedro FICTICIO', rfcs: ['FISP650731AB1']),
+        ]);
+
+        $ids = static fn (PartyMatch $match): string => $match->party instanceof ListedParty ? $match->party->id : '';
+        $this->assertSame(
+            ['cliente 8' => ['4'], 'cliente 7' => ['3', '2', '1']],
+            array_map(static fn (array $matches): array => array_map($ids, $matches), $found),
+        );
     }
 
     /** @return array<array-key, PartyMatch> */
