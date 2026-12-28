@@ -20,7 +20,8 @@ final class SubjectTest extends TestCase
     #[TestWith([null, 'PUIJ050731HSLRNN09', [1905]])]
     #[TestWith([null, 'PUIJ050731HSLRNNA9', [2005]])]
     #[TestWith([null, 'PUIJ050731HSLRNNO9', [1905, 2005]])] // the letter O could be a zero,
-    #[TestWith([null, 'PUIJ650731HSLRNNO9', [1965]])] // and here it has to be
+    #[TestWith([null, 'PUIJ050731HSLRNNI9', [1905, 2005]])] // and the I a one
+    #[TestWith([null, 'PUIJ650731HSLRNNO9', [1965]])] // here it has to be a zero
     #[TestWith(['PUIJ050731AB1', 'PUIJ050731HSLRNNA9', [2005]])] // the CURP tells the century of the RFC
     #[TestWith(['PUIJ650731AB1', 'PUIJ700731HSLRNN09', [1970, 1965]])] // one of them is wrong
     #[TestWith(['PUIJ651331AB1', null, []])] // there is no month 13

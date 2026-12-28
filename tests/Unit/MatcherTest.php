@@ -76,6 +76,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Imaginada del Norte'])]
     #[TestWith(['INVENTADA 3 ESTRELLAS', 'Inventada 5 Estrellas'])]
     #[TestWith(['INVENTADA SERVICES DEL NORTE', 'Inventada Service'])] // a plural, and only a part of the name
+    #[TestWith(['INVENTADA GAS', 'Inventada Ga'])] // too short to be a plural
     #[TestWith(['S.A. DE C.V.', 'S.A. de C.V.'])]
     public function testAnotherCompany(string $listed, string $name): void
     {
@@ -98,11 +99,60 @@ final class MatcherTest extends TestCase
             9 => new Subject('Supuesto Ficticio Juan', true),
         ]);
 
-        $match = new PartyMatch(MatchReason::Name, 'Juan FICTICIO SUPUESTO');
+        $match = new PartyMatch(MatchReason::SameWords, 'Juan FICTICIO SUPUESTO', strength: 4);
         $this->assertEquals(
             ['cliente 7' => $match, 9 => $match],
             $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', ['Juan FICTICIO SUPUESTO'])),
         );
+    }
+
+    #[TestWith(['Inventado Juan Prueba', MatchReason::SameWords, 4])]
+    #[TestWith(['Juan Inventado', MatchReason::PartOfName, 2])]
+    #[TestWith(['Juan Antonio Prueba Inventado', MatchReason::PartOfName, 3])]
+    #[TestWith(['Juan Pruega Inventado', MatchReason::OneLetter, 2])]
+    public function testWhyAPersonMatchesAndHowStrong(string $name, MatchReason $reason, int $strength): void
+    {
+        $this->assertEquals([new PartyMatch($reason, 'Juan PRUEBA INVENTADO', strength: $strength)], $this->matchName('Juan PRUEBA INVENTADO', $name, true));
+    }
+
+    #[TestWith(['Servicios Inventados del Norte', MatchReason::SameWords, 4])]
+    #[TestWith(['Inventados del Norte', MatchReason::PartOfName, 2])]
+    #[TestWith(['Servicio Inventado del Norte', MatchReason::SameWords, 4])]
+    public function testWhyACompanyMatchesAndHowStrong(string $name, MatchReason $reason, int $strength): void
+    {
+        $this->assertEquals(
+            [new PartyMatch($reason, 'SERVICIOS INVENTADOS DEL NORTE, S.A.', strength: $strength)],
+            $this->matchName('SERVICIOS INVENTADOS DEL NORTE, S.A.', $name, false),
+        );
+    }
+
+    /** @param list<string> $births */
+    #[TestWith([1965, ['31 Jul 1965'], 5])] // one more if it was born in the same year
+    #[TestWith([1965, [], 4])]
+    #[TestWith([1965, ['circa 1965'], 4])]
+    #[TestWith([null, ['31 Jul 1965'], 4])]
+    #[TestWith([1980, ['31 Jul 1965'], 0])]
+    public function testTheAgeMakesItStrongerOrWeaker(?int $birthYear, array $births, int $strength): void
+    {
+        [$match] = (new Matcher([new Subject('Juan Prueba Inventado', true, $birthYear)]))
+            ->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', births: $births));
+
+        $this->assertSame($strength, $match->strength);
+    }
+
+    public function testALongNameIsNotAsStrongAsTheSameId(): void
+    {
+        $name = 'Uno Dos Tres Cuatro Cinco Seis Siete Ocho Nueve Diez';
+
+        $this->assertEquals([new PartyMatch(MatchReason::SameWords, $name, strength: 9)], $this->matchName($name, $name, false));
+    }
+
+    public function testTheStrongestNameIsKept(): void
+    {
+        $matcher = new Matcher([new Subject('Juan Prueba Inventado', true)]);
+        $party = new ListedParty('1', true, 'Juan PRUEBA', ['Juan PRUEBA INVENTADO', 'Inventado Juan PRUEBA', 'Juan INVENTADO']);
+
+        $this->assertEquals([new PartyMatch(MatchReason::SameWords, 'Juan PRUEBA INVENTADO', strength: 4)], $matcher->match($party));
     }
 
     #[TestWith([1965, false])]

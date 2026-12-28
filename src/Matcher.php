@@ -69,17 +69,33 @@ final class Matcher
         }
 
         foreach ([$party->name, ...$party->aliases] as $name) {
-            foreach ($this->withName($name, $party->isIndividual) as $key) {
-                $years = $this->subjects[$key]->birthYears();
-                $isAnotherAge = [] !== $years && [] === array_filter($years, $party->couldBeBornIn(...));
-                $matches[$key] ??= new PartyMatch(MatchReason::Name, $name, $isAnotherAge);
+            foreach ($this->withName($name, $party->isIndividual) as $key => [$reason, $words]) {
+                $match = $this->matchByName($this->subjects[$key], $party, $name, $reason, $words);
+                if ($match->strength > ($matches[$key]->strength ?? -1)) {
+                    $matches[$key] = $match;
+                }
             }
         }
 
         return $matches;
     }
 
-    /** @return list<array-key> */
+    private function matchByName(Subject $subject, ListedParty $party, string $name, MatchReason $reason, int $words): PartyMatch
+    {
+        $years = $subject->birthYears();
+        $possible = array_filter($years, $party->couldBeBornIn(...));
+        if ([] !== $years && [] === $possible) {
+            return new PartyMatch($reason, $name, true, 0);
+        }
+
+        // when the list does not have the date, any year is possible
+        $isSameAge = [] !== $possible && ! $party->couldBeBornIn(0);
+        $strength = $words + (int) (MatchReason::SameWords === $reason) + (int) $isSameAge;
+
+        return new PartyMatch($reason, $name, false, min($strength, PartyMatch::SAME_ID - 1));
+    }
+
+    /** @return array<array-key, array{MatchReason, int}> why each one matches, and how many words are equal */
     private function withName(string $name, bool $isIndividual): array
     {
         $words = NameWords::of($name, $isIndividual);
@@ -90,57 +106,60 @@ final class Matcher
             }
         }
 
-        $isSame = $isIndividual ? $this->isSamePerson(...) : $this->isSameCompany(...);
-        $keys = [];
+        $compare = $isIndividual ? $this->comparePeople(...) : $this->compareCompanies(...);
+        $found = [];
         foreach ($shared as $key => $count) {
-            if ($isSame($words, $this->words[$key], $count)) {
-                $keys[] = $key;
+            $reason = $compare($words, $this->words[$key], $count);
+            if (null !== $reason) {
+                $found[$key] = [$reason, $count];
             }
         }
 
-        return $keys;
+        return $found;
     }
 
     /**
      * @param array<string, string> $one
      * @param array<string, string> $other
      */
-    private function isSamePerson(array $one, array $other, int $shared): bool
+    private function comparePeople(array $one, array $other, int $shared): ?MatchReason
     {
         $shortest = min(count($one), count($other));
         if ($shared < 2 || $shared < $shortest - 1) {
-            return false;
+            return null;
         }
         if ($shared === $shortest) {
-            return true;
+            return count($one) === count($other) ? MatchReason::SameWords : MatchReason::PartOfName;
         }
 
         foreach (array_diff_key($one, $other) as $word) {
             foreach (array_diff_key($other, $one) as $candidate) {
                 if (strlen($word) >= 4 && strlen($candidate) >= 4 && 1 === levenshtein($word, $candidate)) {
-                    return true;
+                    return MatchReason::OneLetter;
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
      * @param array<string, string> $one
      * @param array<string, string> $other
      */
-    private function isSameCompany(array $one, array $other, int $shared): bool
+    private function compareCompanies(array $one, array $other, int $shared): ?MatchReason
     {
         if ($shared === count($one) && $shared === count($other)) {
-            return true;
+            return MatchReason::SameWords;
         }
 
         // here the plurals do count: "X Service" is not in "X Services Y"
         $same = array_intersect($one, $other);
 
-        return count($same) >= 2
+        $isPart = count($same) >= 2
             && count($same) === min(count($one), count($other))
             && [] !== array_diff($same, self::COMMON_COMPANY_WORDS);
+
+        return $isPart ? MatchReason::PartOfName : null;
     }
 }
