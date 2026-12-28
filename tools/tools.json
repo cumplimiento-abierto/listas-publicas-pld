@@ -1,0 +1,26 @@
+{
+    "composer-normalize": {
+        "url": "https://github.com/ergebnis/composer-normalize/releases/download/2.48.2/composer-normalize.phar",
+        "sha256": "751910e9e37b5919f549cdbef989cacf2c03547f5b7f4ed1abf8bafaaee00631"
+    },
+    "cs2pr": {
+        "url": "https://github.com/staabm/annotate-pull-request-from-checkstyle/releases/download/1.8.7/cs2pr",
+        "sha256": "e514a1aee959fddab8e5da187adf98253d1687b95e4a5251a038abe0ede38420"
+    },
+    "php-cs-fixer": {
+        "url": "https://github.com/PHP-CS-Fixer/PHP-CS-Fixer/releases/download/v3.89.2/php-cs-fixer.phar",
+        "sha256": "66ab5a49212208edfd185da855ca965f1eaa5f2f00aad8c2091cb6a092897a17"
+    },
+    "phpcbf": {
+        "url": "https://github.com/PHPCSStandards/PHP_CodeSniffer/releases/download/4.0.1/phpcbf.phar",
+        "sha256": "2b6c98c48eafc2e211cec397a0e9693010b09791760b93eef2606b38df5351af"
+    },
+    "phpcs": {
+        "url": "https://github.com/PHPCSStandards/PHP_CodeSniffer/releases/download/4.0.1/phpcs.phar",
+        "sha256": "a211817baf28918b2cff8e80af5d53d7e7060f9761384c0d9df0f003afb51a40"
+    },
+    "phpstan": {
+        "url": "https://github.com/phpstan/phpstan/releases/download/2.1.32/phpstan.phar",
+        "sha256": "14a4a22c51c88d00370e0c43d0d2b4f5d31f46a1e38d692bca1f803096d1a625"
+    }
+}

@@ -33,11 +33,12 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer-normalize
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php composer-normalize
       - name: Composer normalize
-        run: composer-normalize --dry-run
+        run: php tools/composer-normalize normalize --dry-run
       - name: Composer validate
         run: composer validate --strict
 
@@ -53,11 +54,12 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: cs2pr, phpcs
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php phpcs cs2pr
       - name: Code style (phpcs)
-        run: phpcs -q --report=checkstyle | cs2pr
+        run: php tools/phpcs -q --report=checkstyle | php tools/cs2pr
 
   php-cs-fixer:
     name: Code style (php-cs-fixer)
@@ -71,11 +73,12 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: cs2pr, php-cs-fixer
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php php-cs-fixer cs2pr
       - name: Code style (php-cs-fixer)
-        run: php-cs-fixer fix --dry-run --format=checkstyle | cs2pr
+        run: php tools/php-cs-fixer fix --dry-run --format=checkstyle | php tools/cs2pr
 
   phpstan:
     name: Code analysis (phpstan)
@@ -89,9 +92,11 @@ jobs:
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer:v2, phpstan
+          tools: composer:v2
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php phpstan
       - name: Get composer cache directory
         id: composer-cache
         shell: bash
@@ -105,7 +110,7 @@ jobs:
       - name: Install project dependencies
         run: composer upgrade --no-interaction --no-progress --prefer-dist
       - name: PHPStan
-        run: phpstan analyse --no-progress --verbose
+        run: php tools/phpstan analyse --no-progress --verbose
       - name: Known vulnerabilities
         run: composer audit
 
