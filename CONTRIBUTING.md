@@ -6,7 +6,7 @@ Las contribuciones son bienvenidas como *Pull Request* o *Issue* en
 - Una funcionalidad por rama y por *Pull Request*.
 - Escribe pruebas para lo que agregues.
 - **En las pruebas usa sólo personas y RFC inventados**, nunca datos reales de las listas.
-- Si cambias la regla que compara nombres, vuelve a medir las falsas alarmas y a cuántos encuentra, y actualiza el README.
+- Si cambias la regla que compara nombres, vuelve a medir con `composer dev:measure` y actualiza las cifras del README.
 - Si una fuente cambió su archivo, incluye su dirección y un ejemplo del formato nuevo.
 
 ## Proceso de construcción
@@ -27,6 +27,9 @@ composer dev:robustness
 
 # Lee listas inventadas de 300,000 registros con un límite de memoria, e informa el tiempo
 composer dev:performance
+
+# Mide con las listas reales las falsas alarmas y a cuántos encuentra (usa la red)
+composer dev:measure
 
 # Descarga las listas reales y comprueba que ninguna fuente cambió (usa la red)
 composer dev:sources

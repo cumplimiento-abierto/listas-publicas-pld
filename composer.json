@@ -59,6 +59,10 @@
             "@php tools/php-cs-fixer fix --verbose",
             "@php tools/phpcbf --colors -sp"
         ],
+        "dev:measure": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php tests/Measure/measure.php"
+        ],
         "dev:mutation": "@php tools/infection --no-progress --show-mutations=0 --threads=max --filter=src/Matcher.php,src/NameWords.php",
         "dev:performance": "@php vendor/bin/phpunit --testsuite Performance --no-progress",
         "dev:robustness": "@php vendor/bin/phpunit --testsuite Robustness",
@@ -77,6 +81,7 @@
         "dev:build": "DEV: run dev:fix-style and dev:tests, run before pull request",
         "dev:check-style": "DEV: search for code style errors using composer-normalize, php-cs-fixer and phpcs",
         "dev:fix-style": "DEV: fix code style errors using composer-normalize, php-cs-fixer and phpcbf",
+        "dev:measure": "DEV: measure the false alarms and how many are found with the real lists (uses the network)",
         "dev:mutation": "DEV: change the comparison on purpose to check that the tests notice it (needs PCOV or Xdebug)",
         "dev:performance": "DEV: read invented lists of 300,000 records with a memory limit, and print the time",
         "dev:robustness": "DEV: read files damaged at random, that must end well or with a ListException",
