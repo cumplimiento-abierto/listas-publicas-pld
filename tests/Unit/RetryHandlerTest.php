@@ -30,6 +30,7 @@ final class RetryHandlerTest extends TestCase
     {
         return [
             'without connection' => [new ConnectException('cURL error 7: Failed to connect', new Request('GET', '/')), 1000],
+            'slow to connect' => [new ConnectException('cURL error 28: Connection timed out after 10000 milliseconds', new Request('GET', '/')), 1000],
             'cut after the headers' => [new BadResponseException('cURL error 18: transfer closed', new Request('GET', '/'), new Response()), 1000],
             'overloaded' => [new Response(503), 1000],
             'too many requests' => [new Response(429, ['Retry-After' => '30']), 30_000],
@@ -63,6 +64,7 @@ final class RetryHandlerTest extends TestCase
             'not found' => [new Response(404)],
             'asks to wait an hour' => [new Response(503, ['Retry-After' => '3600'])],
             'old store of certificates' => [new ConnectException('cURL error 60: SSL certificate problem', $request)],
+            'did not finish on time' => [new ConnectException('cURL error 28: Operation timed out after 180000 milliseconds', $request)],
             'request not valid' => [new RequestException('The scheme is not supported', $request)],
         ];
     }

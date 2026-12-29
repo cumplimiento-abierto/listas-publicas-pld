@@ -50,11 +50,14 @@ final class RetryHandler
         return in_array($response->getStatusCode(), self::TRANSIENT_STATUS, true) && self::retryAfter($response) <= self::MAX_WAIT;
     }
 
-    /** Without connection, or cut after the headers. An old store of certificates (error 60) will fail again. */
+    /**
+     * Without connection, or cut after the headers. An old store of certificates will fail again, and a source that did not
+     * finish on time would make everybody wait four times.
+     */
     private static function isTransient(Throwable $reason): bool
     {
         return ($reason instanceof NetworkExceptionInterface || (method_exists($reason, 'getResponse') && null !== $reason->getResponse()))
-            && ! str_contains($reason->getMessage(), 'cURL error 60:');
+            && 1 !== preg_match('/cURL error (60:|28: Operation timed out)/', $reason->getMessage());
     }
 
     /** 1, 2 and 4 seconds, or what the source asks for */
