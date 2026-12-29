@@ -172,7 +172,7 @@ final class SatReader implements ListReader
     }
 
     /**
-     * Some cells have more than one date ("23/02/2024 - 07/05/2021"): the most recent is the one in force.
+     * Some cells have more than one date: the most recent is the one in force.
      *
      * @param list<string> $row
      * @param list<int> $columns
@@ -180,20 +180,32 @@ final class SatReader implements ListReader
     private function latestDate(array $row, array $columns): ?DateTimeImmutable
     {
         foreach ($columns as $column) {
-            preg_match_all('~\b(\d{2})/(\d{2})/(\d{4}|\d{2})\b~', $row[$column] ?? '', $matches, PREG_SET_ORDER);
-            $dates = [];
-            foreach ($matches as [, $day, $month, $year]) {
-                $year = 2 === strlen($year) ? 2000 + (int) $year : (int) $year;
-                if (checkdate((int) $month, (int) $day, $year)) {
-                    $dates[] = sprintf('%04d-%s-%s', $year, $month, $day);
-                }
-            }
+            $dates = $this->dates($row[$column] ?? '');
             if ([] !== $dates) {
-                return new DateTimeImmutable(max($dates));
+                return max($dates);
             }
         }
 
         return null;
+    }
+
+    /** @return list<DateTimeImmutable> from "23/02/2024 - 07/05/2021", "01-12-2023 - 13/03/2023", "30/10/18" or "44014" */
+    private function dates(string $cell): array
+    {
+        if (1 === preg_match('/^\d{5}$/', $cell)) { // days since 1899-12-30: a date that Excel saved as a number
+            return [(new DateTimeImmutable('1899-12-30'))->modify("+$cell days")];
+        }
+
+        preg_match_all('~\b(\d{2})([/-])(\d{2})\2(\d{4}|\d{2})\b~', $cell, $matches, PREG_SET_ORDER);
+        $dates = [];
+        foreach ($matches as [, $day, , $month, $year]) {
+            $year = 2 === strlen($year) ? 2000 + (int) $year : (int) $year;
+            if (checkdate((int) $month, (int) $day, $year)) {
+                $dates[] = new DateTimeImmutable(sprintf('%04d-%s-%s', $year, $month, $day));
+            }
+        }
+
+        return $dates;
     }
 
     private function normalize(string $value): string

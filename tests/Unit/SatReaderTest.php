@@ -67,6 +67,24 @@ final class SatReaderTest extends TestCase
         ], $dates);
     }
 
+    /** Every way in which SAT writes the dates of 69-B */
+    #[TestWith(['23/08/2018', '2018-08-23'])]
+    #[TestWith(['01-12-2023 - 13/03/2023', '2023-12-01'])]
+    #[TestWith(['01-12-2023- 23/05/2023', '2023-12-01'])]
+    #[TestWith(['24/04/2023 -15/10/2020', '2023-04-24'])]
+    #[TestWith(['17/10/2019 27/08/2018', '2019-10-17'])]
+    #[TestWith(['14/05/19 - 21/11/2017', '2019-05-14'])]
+    #[TestWith(['44014', '2020-07-02'])] // the number of a date in Excel
+    #[TestWith(['13-03-206', null])] // the year is not complete: better none than a wrong one
+    #[TestWith(['0', null])]
+    #[TestWith(['', null])]
+    public function testDateFormats(string $cell, ?string $expected): void
+    {
+        $path = $this->fileWith("RFC,NOMBRE,SITUACION,Publicación DOF definitivos\nINV010203GH5,INVENTADA,Definitivo,$cell\n");
+
+        $this->assertSame($expected, (new SatReader())->read($path)->current()->since?->format('Y-m-d'));
+    }
+
     public function testReadArticle69(): void
     {
         $taxpayers = $this->read('not-located.csv');
