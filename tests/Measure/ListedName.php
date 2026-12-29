@@ -22,7 +22,7 @@ final readonly class ListedName
     ];
 
     private const SPELLINGS = [
-        '/\bY(?=[aeou])/i' => 'I', '/y\b/i' => 'i', '/gu(?=[ei])/i' => 'g', '/\bgua/i' => 'Wa', '/\bm[ou]ham+[ae]d\b/i' => 'Mohamed',
+        '/\bY(?=[aeou])/i' => 'I', '/y\b/i' => 'i', '/gu(?=[ei])/i' => 'g', '/\bgua/i' => 'Wa',
     ];
 
     /** @var list<string> */

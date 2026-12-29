@@ -33,7 +33,6 @@ final class NameWords
         '/^I(?=[AEOU])|(?<=[AEOU])I(?=[AEOU])|(?<=..)I$/' => 'Y', // Iolanda, Eloi, Henri
         '/GU(?=[EI])/' => 'J', // Giyermo, Migel
         '/GUA/' => 'WA', // Gualter
-        '/^M[OU]AM[AE]D$/' => 'MOAMED', // Muhammad
     ];
 
     /** Kinds of company and loose words */
@@ -77,7 +76,7 @@ final class NameWords
     }
 
     /**
-     * Two words with the same key are still two: "Muhammad Mohamed".
+     * Two words with the same key are still two: "Ma. María".
      *
      * @param array<array-key, string> $words how each one is written => its key
      * @return array<string, string>

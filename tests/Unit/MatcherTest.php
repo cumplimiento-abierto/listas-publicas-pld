@@ -33,10 +33,9 @@ final class MatcherTest extends TestCase
     #[TestWith(['Eloy MEYER', 'Eloi Meier'])]
     #[TestWith(['Henry PRUEBA', 'Henri Prueba'])]
     #[TestWith(['Guillermo PRUEBA', 'Giyermo Prueba'])]
-    #[TestWith(['Muhammad MOHAMED', 'Mohamed Muhammad'])] // both are still two words
-    #[TestWith(['Ma MARIA', 'Maria Ma'])]
+    #[TestWith(['Ma MARIA', 'Maria Ma'])] // both are still two words
+    #[TestWith(['Yolanda IOLANDA', 'Iolanda Yolanda'])]
     #[TestWith(['Walter PRUEBA', 'Gualter Prueba'])]
-    #[TestWith(['Muhammad PRUEBA', 'Mohamed Prueba'])]
     #[TestWith(['Miguel PRUEBA INVENTADO', 'Migual Prueba Inventado'])] // still one letter
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventado'])] // one letter changed,
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventad'])] // one less
@@ -48,6 +47,7 @@ final class MatcherTest extends TestCase
     }
 
     #[TestWith(['Marta PRUEBA INVENTADO', 'Ma. Prueba Inventado'])]
+    #[TestWith(['Muhammad PRUEBA', 'Mohamed Prueba'])] // together they mistake too many people for somebody else
     #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Supuesto'])] // only one word
     #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Inventado'])] // another first name
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventaro'])] // two words changed
