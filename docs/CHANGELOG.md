@@ -17,6 +17,7 @@ Cambios que pueden romper tu código:
 - Se rechaza una lista del SAT sin la columna del nombre o de la situación. Antes esos datos llegaban vacíos.
 - `SatPublicationPage::links()` lanza `DownloadException` si la página no enlaza ninguna lista, o si enlaza una sólo sin `https` o
   fuera de los dominios conocidos. Antes la omitía o aceptaba cualquier dominio.
+- Ya no se sigue una redirección hacia una dirección sin `https`.
 - `updatedAt()` da `null` con una fecha imposible de OFAC o de la ONU. Antes daba otra fecha.
 - `PublishedList` tiene seis casos nuevos: revisa tus `match` sin `default`.
 - `MatchReason::Name` ya no existe: ahora es `SameWords`, `PartOfName` u `OneLetter`.

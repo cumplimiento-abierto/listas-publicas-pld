@@ -275,6 +275,21 @@ final class ListDownloaderTest extends TestCase
         $this->assertSame($records, $downloaded->records);
     }
 
+    public function testDoesNotFollowARedirectionWithoutHttps(): void
+    {
+        $client = new Client(['handler' => HandlerStack::create(new MockHandler([
+            new Response(302, ['Location' => 'http://www.sat.gob.mx/No_localizados.csv']),
+            new Response(200, [], self::listWith(10)),
+        ]))]);
+
+        try {
+            (new ListDownloader($client))->download(PublishedList::NotLocated, $this->destination);
+            $this->fail('It was followed');
+        } catch (DownloadException) {
+            $this->assertStringEqualsFile($this->destination, 'last good copy');
+        }
+    }
+
     public function testHttpErrorDoesNotReplaceTheLastGoodCopy(): void
     {
         try {
