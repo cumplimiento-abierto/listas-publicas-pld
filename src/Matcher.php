@@ -156,15 +156,19 @@ final class Matcher
     private function comparePeople(array $one, array $other, int $shared): ?MatchReason
     {
         $shortest = min(count($one), count($other));
-        if ($shared < 2 || $shared < $shortest - 1) {
+        if ($shared < 2) {
             return null;
         }
         if ($shared === $shortest) {
             return count($one) === count($other) ? MatchReason::SameWords : MatchReason::PartOfName;
         }
 
-        foreach (array_diff_key($one, $other) as $word) {
-            foreach (array_diff_key($other, $one) as $candidate) {
+        // a repeated word can have the same letter changed every time: it is still only one word
+        $repeated = $shortest - $shared;
+        $words = array_filter(array_count_values(array_diff_key($one, $other)), static fn (int $times): bool => $times >= $repeated);
+        $candidates = array_filter(array_count_values(array_diff_key($other, $one)), static fn (int $times): bool => $times >= $repeated);
+        foreach (array_keys($words) as $word) {
+            foreach (array_keys($candidates) as $candidate) {
                 if (strlen($word) >= 4 && strlen($candidate) >= 4 && 1 === levenshtein($word, $candidate)) {
                     return MatchReason::OneLetter;
                 }
