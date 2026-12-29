@@ -210,10 +210,12 @@ final class SatReaderTest extends TestCase
         $taxpayers->next();
     }
 
-    /** In the last two the columns are the same as in the header: it would look like a shorter list */
+    /** Almost always the columns are the same as in the header: it would look like a shorter list */
     #[TestWith(["INV010203GH5,\"INVENTADA,FIRMES\nFIC010203AB1,\"FICTICIA, S.C.\",FIRMES\n"])] // until the next quote
     #[TestWith(["INV010203GH5,INVENTADA,\"FIRMES\nFIC010203AB1,FICTICIA,FIRMES\nIMA010203EF4,IMAGINARIA,FIRMES\n"])] // until the end
     #[TestWith(["INV010203GH5,\"INVENTADA SA,FIRMES\nÑIC010203AB1,FICTICIA,FIRMES\nIMA010203EF4,\"\"\"IMAGINARIA\"\" SA\",FIRMES\n"])] // until another name
+    #[TestWith(["INV010203GH5 ,INVENTADA,\"FIRMES\nFIC010203AB1 ,FICTICIA,FIRMES\n"])] // with spaces
+    #[TestWith(["\"INV010203GH5,INVENTADA,FIRMES\n\"FIC010203AB1\",\"FICTICIA\",FIRMES\n"])] // before the RFC
     public function testFailsWithALooseQuoteThatHidesOtherRows(string $rows): void
     {
         $taxpayers = (new SatReader())->read($this->fileWith("RFC,NOMBRE,SUPUESTO\n$rows"));

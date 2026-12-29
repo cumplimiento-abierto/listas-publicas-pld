@@ -15,7 +15,7 @@ final class SatReader implements ListReader
 {
     private const RFC_PATTERN = '/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u';
 
-    private const RFC_OF_ANOTHER_ROW = '/[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}"?,/iu';
+    private const RFC_OF_ANOTHER_ROW = '/[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}/iu';
 
     /** The header is the first row, or the third one after two lines of legends */
     private const HEADER_MAX_ROW = 10;
@@ -27,7 +27,7 @@ final class SatReader implements ListReader
 
     /**
      * Rows whose RFC does not identify anybody are skipped: see SkipReason. A row that does not have the columns of the header
-     * means that the file is cut or damaged; a cut in the last column is not noticed.
+     * means that the file is cut or damaged; a cut in the last column or between two rows is not noticed.
      *
      * @return Generator<int, Taxpayer, mixed, array<string, int>>
      * @throws UnreadableListException
@@ -88,8 +88,11 @@ final class SatReader implements ListReader
     public function updatedAt(string $path): ?DateTimeImmutable
     {
         $file = $this->open($path);
-        $legend = $this->readRow($file, $path)[0] ?? '';
-        fclose($file);
+        try {
+            $legend = $this->readRow($file, $path)[0] ?? '';
+        } finally {
+            fclose($file);
+        }
 
         if (1 !== preg_match('/actualizada al (\d{1,2}) de ([a-z]+) de (\d{4})/i', $legend, $match)) {
             return null;

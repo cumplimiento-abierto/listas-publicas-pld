@@ -12,8 +12,8 @@ Cambios que pueden romper tu código:
   archivo anterior se queda en la carpeta, sin actualizarse.
 - Se rechaza una lista con menos de la mitad de los registros de la copia que reemplaza, con `ShrunkenListException`. El límite se
   cambia o se apaga con `minimumRatio`.
-- Se rechaza un CSV del SAT si un renglón no tiene las columnas del encabezado: está cortado o trae una comilla suelta. Antes se
-  leía como una lista más corta.
+- Se rechaza un CSV del SAT si a un renglón le faltan o le sobran columnas, o si una comilla suelta esconde otros renglones. Antes
+  se leía como una lista más corta.
 - Se rechaza una lista del SAT sin la columna del nombre o de la situación. Antes esos datos llegaban vacíos.
 - `SatPublicationPage::links()` lanza `DownloadException` si la página no enlaza ninguna lista, o si enlaza una sólo sin `https` o
   fuera de los dominios conocidos. Antes la omitía o aceptaba cualquier dominio.
