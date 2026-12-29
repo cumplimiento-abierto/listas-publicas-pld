@@ -162,8 +162,9 @@ De OFAC no se leen los barcos y aeronaves, ni los datos que no son documentos (c
 
 El mismo RFC o la misma CURP siempre coinciden. Por nombre:
 
-- **Personas:** todas las palabras del nombre más corto están en el otro, en cualquier orden y mínimo dos. Si el más corto tiene
-  tres o más, una de ellas puede tener una sola letra distinta, si es de cuatro letras o más.
+- **Personas:** todas las palabras del nombre más corto están en el otro, en cualquier orden y mínimo dos. Una repetida ("García
+  García") cuenta dos veces. Si el más corto tiene tres o más, una de ellas puede tener una sola letra distinta, si es de cuatro
+  letras o más.
 - **Empresas:** todas las palabras del nombre más corto están en el otro, mínimo dos y una que no sea genérica ("Grupo",
   "Comercializadora"); o las dos tienen las mismas palabras, en singular o en plural.
 - No cuentan los acentos, las partículas ("de la"), el tipo de sociedad ("S.A. de C.V."), las letras que suenan igual, las
@@ -189,12 +190,12 @@ Medida el 29 de diciembre de 2026 contra OFAC y ONU, con 60,000 personas y 60,00
 
 | Falsas alarmas por cada 1,000         |     |
 |---------------------------------------|-----|
-| Personas, con año de nacimiento o RFC | 0.8 |
-| Personas, sólo con su nombre          | 8.4 |
+| Personas, con año de nacimiento o RFC | 0.6 |
+| Personas, sólo con su nombre          | 6.8 |
 | Empresas                              | 1.8 |
 
 Por eso conviene dar siempre el RFC, la CURP o el año de nacimiento. Con nombres árabes o rusos hay más: de las 7,721 personas
-listadas por OFAC, 61 de cada 1,000 se confunden con otra si sólo se usa el nombre. Y con 714 mexicanos sancionados por OFAC,
+listadas por OFAC, 58 de cada 1,000 se confunden con otra si sólo se usa el nombre. Y con 714 mexicanos sancionados por OFAC,
 buscados con el nombre escrito de otra forma:
 
 | Los encuentra                            |       |

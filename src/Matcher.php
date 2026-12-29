@@ -8,8 +8,8 @@ namespace CumplimientoAbierto\ListasPublicasPld;
  * Looks for a group of people and companies in the lists. A match is not an accusation: somebody has to review it.
  *
  * The same RFC or CURP is always a match. The lists of the SAT are only compared by RFC, the others also by name:
- * - People: all the words of the shortest name are in the other one, at least two, in any order. If the shortest one has
- *   three or more, one of them can have a single different letter, if it has four or more.
+ * - People: all the words of the shortest name are in the other one, at least two, in any order. A repeated one counts
+ *   twice. If the shortest one has three or more, one of them can have a single different letter, if it has four or more.
  * - Companies: all the words of the shortest name are in the other one, at least two and one of them not generic; or both
  *   have the same words, in singular or plural.
  *

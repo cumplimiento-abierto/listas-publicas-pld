@@ -53,8 +53,9 @@ final class NameWords
 
         $words = [];
         if (! $isIndividual) {
-            foreach (array_diff(self::split('/[^A-Z0-9]+/', str_replace('.', '', $name)), self::COMPANY_FILLER) as $word) {
-                $words[$word] = (string) preg_replace('/(?<=...)S$/', '', $word); // singular
+            $name = str_replace('.', '', $name);
+            foreach (array_unique(array_diff(self::split('/[^A-Z0-9]+/', $name), self::COMPANY_FILLER)) as $word) {
+                $words[] = [$word, (string) preg_replace('/(?<=...)S$/', '', $word)]; // singular
             }
 
             return self::byKey($words);
@@ -63,7 +64,7 @@ final class NameWords
         foreach (array_diff(self::split('/[^A-Z]+/', $name), self::PARTICLES) as $word) {
             $written = self::sound($word);
             if (strlen($word) > 1 && '' !== $written) {
-                $words[$written] = (string) preg_replace(array_keys(self::VARIANTS), self::VARIANTS, self::sound(self::ABBREVIATIONS[$word] ?? $word));
+                $words[] = [$written, (string) preg_replace(array_keys(self::VARIANTS), self::VARIANTS, self::sound(self::ABBREVIATIONS[$word] ?? $word))];
             }
         }
 
@@ -76,19 +77,17 @@ final class NameWords
     }
 
     /**
-     * Two words with the same key are still two: "Ma. María".
+     * Two words with the same key are still two: "Ma. María", or the surnames of "Prueba Prueba".
      *
-     * @param array<array-key, string> $words how each one is written => its key
+     * @param list<array{string, string}> $words how each one is written, and its key
      * @return array<string, string>
      */
     private static function byKey(array $words): array
     {
-        $byKey = [];
-        foreach ($words as $written => $key) {
-            while (isset($byKey[$key])) {
-                $key .= '+';
-            }
-            $byKey[$key] = (string) $written;
+        $byKey = $times = [];
+        foreach ($words as [$written, $key]) {
+            $times[$key] = ($times[$key] ?? 0) + 1;
+            $byKey["$key {$times[$key]}"] = $written;
         }
 
         return $byKey;

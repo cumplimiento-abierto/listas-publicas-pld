@@ -54,7 +54,8 @@ Nuevo en la comparación:
 - `Matcher::search()` busca en una lista completa y devuelve todas las coincidencias de cada quien, la más fuerte primero.
 - Las listas del SAT también se pueden comparar, por RFC.
 - `PartyMatch` dice por qué coincidió (`reason`), qué tan fuerte es (`strength`) y con qué registro (`party`).
-- El año de nacimiento sale del RFC o de la CURP cuando no se da: 0.8 falsas alarmas por cada 1,000 en lugar de 8.4.
+- El año de nacimiento sale del RFC o de la CURP cuando no se da: 0.6 falsas alarmas por cada 1,000 en lugar de 6.8.
+- Un apellido repetido cuenta dos veces: "Juan García García" ya no coincide con "Juan Antonio García".
 - Encuentra abreviaturas ("Ma.", "Fco.", "Hdez."), otra ortografía ("Iolanda", "Giyermo", "Gualter") y empresas en plural.
 
 Correcciones:

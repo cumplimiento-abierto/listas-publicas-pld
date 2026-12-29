@@ -35,6 +35,9 @@ final class MatcherTest extends TestCase
     #[TestWith(['Guillermo PRUEBA', 'Giyermo Prueba'])]
     #[TestWith(['Ma MARIA', 'Maria Ma'])] // both are still two words
     #[TestWith(['Yolanda IOLANDA', 'Iolanda Yolanda'])]
+    #[TestWith(['Prueba PRUEBA', 'Prueba Prueba'])] // a repeated word also counts twice,
+    #[TestWith(['Juan PRUEBA PRUEBA', 'Juan Prueba'])] // but one of them can be missing,
+    #[TestWith(['Juan PRUEBA PRUEBA', 'Juan Prueba Pruega'])] // or have one letter changed
     #[TestWith(['Walter PRUEBA', 'Gualter Prueba'])]
     #[TestWith(['Miguel PRUEBA INVENTADO', 'Migual Prueba Inventado'])] // still one letter
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventado'])] // one letter changed,
@@ -59,6 +62,8 @@ final class MatcherTest extends TestCase
     #[TestWith(['Eva PRUEBA INVENTADO', 'Eda Prueba Inventado'])] // a letter of a short word
     #[TestWith(['Juan RUZ PRUEBA', 'Juan Ruiz Prueba'])] // even if the other one is not short
     #[TestWith(['Juan PRUEBA INVENTADO SUPUESTO', 'Juan Prueba Inventaro Distinto'])] // one letter, and another surname
+    #[TestWith(['Juan PRUEBA PRUEBA', 'Juan Antonio Prueba'])] // two surnames that are the same are not only one
+    #[TestWith(['Juan PRUEBA PRUEBA', 'Juan Prueba Inventado'])]
     #[TestWith(['PRUEBA', 'Juan Prueba'])]
     public function testAnotherPerson(string $listed, string $name): void
     {
@@ -74,6 +79,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['COMPAÑÍA 3 INVENTADOS', 'Compania 3 Inventados'])]
     #[TestWith(['INVENTADA INVENTADAS DEL NORTE', 'Inventada Inventadas'])]
     #[TestWith(['COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.', 'Comercializadora Inventadas del Norte'])]
+    #[TestWith(['GRUPO INVENTADO GRUPO', 'Grupo Inventado'])] // in a company a repeated word counts once
     public function testSameCompany(string $listed, string $name): void
     {
         $this->assertCount(1, $this->matchName($listed, $name, false));
