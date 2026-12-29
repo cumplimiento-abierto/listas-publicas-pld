@@ -22,10 +22,7 @@ final class XmlFile
      */
     public static function elements(string $path, string ...$names): Generator
     {
-        $xml = new XMLReader();
-        if (! is_file($path) || ! @$xml->open($path, null, LIBXML_NONET)) {
-            throw new UnreadableListException("The file $path cannot be opened");
-        }
+        $xml = self::open($path);
 
         try {
             $complete = false;
@@ -51,6 +48,39 @@ final class XmlFile
         if (! $complete) {
             throw new UnreadableListException("The file $path is not a complete XML");
         }
+    }
+
+    /**
+     * An attribute of the root element, without reading the rest of the file.
+     *
+     * @throws UnreadableListException
+     */
+    public static function rootAttribute(string $path, string $root, string $attribute): ?string
+    {
+        $xml = self::open($path);
+
+        try {
+            while (@$xml->read()) {
+                if (XMLReader::ELEMENT === $xml->nodeType) {
+                    return $root === $xml->localName ? $xml->getAttribute($attribute) : null;
+                }
+            }
+        } finally {
+            $xml->close();
+        }
+
+        throw new UnreadableListException("The file $path is not an XML");
+    }
+
+    /** @throws UnreadableListException */
+    private static function open(string $path): XMLReader
+    {
+        $xml = new XMLReader();
+        if (! is_file($path) || ! @$xml->open($path, null, LIBXML_NONET)) {
+            throw new UnreadableListException("The file $path cannot be opened");
+        }
+
+        return $xml;
     }
 
     /** @return list<string> the different texts found, without the empty ones */

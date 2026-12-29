@@ -36,11 +36,7 @@ final class UnitedNationsReader implements ListReader
     /** The UN generates the file every night: it says when it was generated, not when the list changed. */
     public function updatedAt(string $path): ?DateTimeImmutable
     {
-        foreach (XmlFile::elements($path, 'CONSOLIDATED_LIST') as $list) {
-            return XmlFile::date('Y-m-d', substr((string) $list['dateGenerated'], 0, 10));
-        }
-
-        return null;
+        return XmlFile::date('Y-m-d', substr((string) XmlFile::rootAttribute($path, 'CONSOLIDATED_LIST', 'dateGenerated'), 0, 10));
     }
 
     /** @return list<string> "1965-07-31", "1965", "BETWEEN 1960 1965", "APPROXIMATELY 1965", "Nov. 1965" */
