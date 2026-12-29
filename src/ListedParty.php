@@ -17,6 +17,9 @@ final readonly class ListedParty
      * @param list<string> $curps
      * @param list<string> $countries of nationality, citizenship and addresses
      * @param list<string> $programs the sanctions programs it is listed for
+     * @param list<IdentityDocument> $documents without RFC and CURP, which have their own fields
+     * @param list<Address> $addresses
+     * @param list<string> $weakAliases too common to compare: they only help whoever reviews a match
      */
     public function __construct(
         public string $id,
@@ -28,6 +31,9 @@ final readonly class ListedParty
         public array $curps = [],
         public array $countries = [],
         public array $programs = [],
+        public array $documents = [],
+        public array $addresses = [],
+        public array $weakAliases = [],
     ) {
     }
 
