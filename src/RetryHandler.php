@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld;
 
+use Closure;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Promise\PromiseInterface;
@@ -13,8 +14,8 @@ use Psr\Http\Message\ResponseInterface;
 use Throwable;
 
 /**
- * The handler of Guzzle, with up to three retries when a source fails for a moment. The default client already has it;
- * use it in yours: new Client(['handler' => RetryHandler::create(), 'proxy' => '...'])
+ * The handler of Guzzle, with up to three retries when a source fails for a moment, or stops halfway for a minute. The default
+ * client already has it; use it in yours: new Client(['handler' => RetryHandler::create(), 'proxy' => '...'])
  */
 final class RetryHandler
 {
@@ -27,15 +28,32 @@ final class RetryHandler
 
     /**
      * @param (callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>)|null $handler sends
-     * the requests, instead of the one chosen by Guzzle
+     * the requests, instead of the one chosen by Guzzle. With yours, it is up to you to give up when a source stops
      * @return HandlerStack<callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>>
      */
     public static function create(?callable $handler = null): HandlerStack
     {
         $stack = HandlerStack::create($handler);
         $stack->push(Middleware::retry(self::shouldRetry(...), self::milliseconds(...)), 'retry');
+        if (null === $handler && function_exists('curl_exec') && function_exists('curl_multi_exec')) { // Guzzle will use cURL
+            $stack->push(self::giveUpIfItStops(...), 'stopped');
+        }
 
         return $stack;
+    }
+
+    /**
+     * Less than 1 KB per second for a minute is a failure. Some sources take a while to start answering.
+     *
+     * @param callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed> $send
+     * @return Closure(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>
+     */
+    private static function giveUpIfItStops(callable $send): Closure
+    {
+        return static fn (RequestInterface $request, array $options): PromiseInterface => $send(
+            $request,
+            ['curl' => (array) ($options['curl'] ?? []) + [CURLOPT_LOW_SPEED_LIMIT => 1024, CURLOPT_LOW_SPEED_TIME => 60]] + $options,
+        );
     }
 
     private static function shouldRetry(int $retries, RequestInterface $request, ?ResponseInterface $response, mixed $reason): bool
@@ -57,7 +75,7 @@ final class RetryHandler
     private static function isTransient(Throwable $reason): bool
     {
         return ($reason instanceof NetworkExceptionInterface || (method_exists($reason, 'getResponse') && null !== $reason->getResponse()))
-            && 1 !== preg_match('/cURL error (60:|28: Operation timed out)/', $reason->getMessage());
+            && 1 !== preg_match('/cURL error (60:|28: Operation timed out)|Timed out while (receiving|transferring)/', $reason->getMessage());
     }
 
     /** 1, 2 and 4 seconds, or what the source asks for */

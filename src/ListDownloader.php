@@ -34,7 +34,6 @@ final class ListDownloader
             'handler' => RetryHandler::create(),
             RequestOptions::CONNECT_TIMEOUT => 10,
             RequestOptions::TIMEOUT => 900, // the longest list has 60 MB: a slow connection needs its time
-            ...self::giveUpIfItStops(),
         ]);
     }
 
@@ -123,12 +122,6 @@ final class ListDownloader
                 $download->deletePartial();
             }
         }
-    }
-
-    /** @return array{curl?: array<int, int>} for Guzzle: less than 1 KB per second for 30 seconds is a failure, and it is retried */
-    private static function giveUpIfItStops(): array
-    {
-        return extension_loaded('curl') ? ['curl' => [CURLOPT_LOW_SPEED_LIMIT => 1024, CURLOPT_LOW_SPEED_TIME => 30]] : [];
     }
 
     /** @throws DownloadException */

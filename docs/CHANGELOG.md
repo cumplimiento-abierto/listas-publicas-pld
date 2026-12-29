@@ -37,7 +37,7 @@ Nuevo en la descarga:
 - No vuelve a bajar lo que no cambió, si le das la descarga anterior en `previous`.
 - `DownloadedList` dice si el contenido cambió y trae su huella.
 - Reintenta hasta tres veces cuando la fuente falla un momento. `RetryHandler` sirve para tu propio cliente.
-- Espera hasta 15 minutos una descarga lenta (antes 3), y a los 30 segundos vuelve a pedir la que se detuvo.
+- Espera hasta 15 minutos una descarga lenta (antes 3), y al minuto vuelve a pedir la que se detuvo.
 - `SatPublicationPage` entiende los enlaces relativos.
 
 Nuevo en la lectura:
