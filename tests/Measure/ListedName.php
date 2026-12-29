@@ -71,12 +71,12 @@ final readonly class ListedName
         $words = [...$this->names, ...$this->surnames];
         $abbreviated = array_map(static fn (string $word): string => self::ABBREVIATIONS[strtoupper($word)] ?? $word, $words);
         if ($words !== $abbreviated) {
-            yield ['Con abreviaturas («Ma.», «Hdez.»)', implode(' ', $abbreviated)];
+            yield ['Con abreviaturas ("Ma.", "Hdez.")', implode(' ', $abbreviated)];
         }
 
         $spelled = (string) preg_replace(array_keys(self::SPELLINGS), self::SPELLINGS, $this->name);
         if ($this->name !== $spelled) {
-            yield ['Con otra ortografía («Iolanda», «Migel»)', $spelled];
+            yield ['Con otra ortografía ("Iolanda", "Migel")', $spelled];
         }
 
         yield ['Con una letra distinta', $this->withAnotherLetter()];
