@@ -7,13 +7,13 @@ namespace CumplimientoAbierto\ListasPublicasPld;
 /**
  * Looks for a group of people and companies in the lists. A match is not an accusation: somebody has to review it.
  *
- * The same RFC or CURP is always a match. By name:
+ * The same RFC or CURP is always a match. The lists of the SAT are only compared by RFC, the others also by name:
  * - People: all the words of the shortest name are in the other one, at least two, in any order. If the shortest one has
  *   three or more, one of them can have a single different letter.
  * - Companies: all the words of the shortest name are in the other one, at least two and one of them not generic; or both
- *   have the same words.
+ *   have the same words, in singular or plural.
  *
- * Accents, particles, kinds of company and letters that sound the same do not count.
+ * Accents, particles, abbreviations ("Ma."), kinds of company and letters that sound the same do not count.
  */
 final class Matcher
 {
@@ -28,7 +28,7 @@ final class Matcher
     /** @var array<array-key, Subject> */
     private array $subjects = [];
 
-    /** @var array<array-key, list<string>> */
+    /** @var array<array-key, array<string, string>> */
     private array $words = [];
 
     /** @var array{0: array<string, list<array-key>>, 1: array<string, list<array-key>>} companies and people that have a word */
@@ -43,11 +43,11 @@ final class Matcher
         foreach ($subjects as $key => $subject) {
             $this->subjects[$key] = $subject;
             $this->words[$key] = NameWords::of($subject->name, $subject->isIndividual);
-            foreach ($this->words[$key] as $word) {
+            foreach (array_keys($this->words[$key]) as $word) {
                 $this->byWord[(int) $subject->isIndividual][$word][] = $key;
             }
             foreach ([$subject->rfc, $subject->curp] as $id) {
-                $id = $this->normalizeId((string) $id);
+                $id = MexicanId::normalize((string) $id);
                 if ('' !== $id && ! in_array($id, Taxpayer::SHARED_RFC, true)) {
                     $this->byId[$id][] = $key;
                 }
@@ -55,93 +55,142 @@ final class Matcher
         }
     }
 
-    /** @return array<array-key, PartyMatch> by the key of each subject */
-    public function match(ListedParty $party): array
+    /**
+     * Looks for everybody in a whole list. The same subject can have many matches: in the lists of the SAT each row is a
+     * different procedure, and all of them count.
+     *
+     * @param iterable<ListedParty|Taxpayer> $parties what a ListReader returns
+     * @return array<array-key, non-empty-list<PartyMatch>> by the key of each subject, the strongest first
+     */
+    public function search(iterable $parties): array
     {
-        $matches = [];
-
-        foreach ([[MatchReason::Rfc, $party->rfcs], [MatchReason::Curp, $party->curps]] as [$reason, $ids]) {
-            foreach ($ids as $id) {
-                foreach ($this->byId[$this->normalizeId($id)] ?? [] as $key) {
-                    $matches[$key] ??= new PartyMatch($reason, $party->name);
-                }
+        $found = [];
+        foreach ($parties as $party) {
+            foreach ($this->match($party) as $key => $match) {
+                $found[$key][] = $match;
             }
         }
 
+        $strongestFirst = static fn (PartyMatch $a, PartyMatch $b): int => $b->strength <=> $a->strength;
+        foreach ($found as $key => $matches) {
+            usort($matches, $strongestFirst);
+            $found[$key] = $matches;
+        }
+        uasort($found, static fn (array $a, array $b): int => $strongestFirst($a[0], $b[0]));
+
+        return $found;
+    }
+
+    /** @return array<array-key, PartyMatch> by the key of each subject */
+    public function match(ListedParty|Taxpayer $party): array
+    {
+        $matches = [];
+
+        $isTaxpayer = $party instanceof Taxpayer;
+        $ids = $isTaxpayer ? [[MatchReason::Rfc, [$party->rfc]]] : [[MatchReason::Rfc, $party->rfcs], [MatchReason::Curp, $party->curps]];
+        foreach ($ids as [$reason, $sameIds]) {
+            foreach ($sameIds as $id) {
+                foreach ($this->byId[MexicanId::normalize($id)] ?? [] as $key) {
+                    $matches[$key] ??= new PartyMatch($reason, $party, $party->name);
+                }
+            }
+        }
+        if ($isTaxpayer) {
+            return $matches;
+        }
+
         foreach ([$party->name, ...$party->aliases] as $name) {
-            foreach ($this->withName($name, $party->isIndividual) as $key) {
-                $year = $this->subjects[$key]->birthYear;
-                $matches[$key] ??= new PartyMatch(MatchReason::Name, $name, null !== $year && ! $party->couldBeBornIn($year));
+            foreach ($this->withName($name, $party->isIndividual) as $key => [$reason, $words]) {
+                $match = $this->matchByName($this->subjects[$key], $party, $name, $reason, $words);
+                if ($match->strength > ($matches[$key]->strength ?? -1)) {
+                    $matches[$key] = $match;
+                }
             }
         }
 
         return $matches;
     }
 
-    /** @return list<array-key> */
+    private function matchByName(Subject $subject, ListedParty $party, string $name, MatchReason $reason, int $words): PartyMatch
+    {
+        $years = $subject->birthYears();
+        $possible = array_filter($years, $party->couldBeBornIn(...));
+        if ([] !== $years && [] === $possible) {
+            return new PartyMatch($reason, $party, $name, true, 0);
+        }
+
+        // when the list does not have the date, any year is possible
+        $isSameAge = [] !== $possible && ! $party->couldBeBornIn(0);
+        $strength = $words + (int) (MatchReason::SameWords === $reason) + (int) $isSameAge;
+
+        return new PartyMatch($reason, $party, $name, false, min($strength, PartyMatch::SAME_ID - 1));
+    }
+
+    /** @return array<array-key, array{MatchReason, int}> why each one matches, and how many words are equal */
     private function withName(string $name, bool $isIndividual): array
     {
         $words = NameWords::of($name, $isIndividual);
         $shared = [];
-        foreach ($words as $word) {
+        foreach (array_keys($words) as $word) {
             foreach ($this->byWord[(int) $isIndividual][$word] ?? [] as $key) {
                 $shared[$key] = ($shared[$key] ?? 0) + 1;
             }
         }
 
-        $isSame = $isIndividual ? $this->isSamePerson(...) : $this->isSameCompany(...);
-        $keys = [];
+        $compare = $isIndividual ? $this->comparePeople(...) : $this->compareCompanies(...);
+        $found = [];
         foreach ($shared as $key => $count) {
-            if ($isSame($words, $this->words[$key], $count)) {
-                $keys[] = $key;
+            $reason = $compare($words, $this->words[$key], $count);
+            if (null !== $reason) {
+                $found[$key] = [$reason, $count];
             }
         }
 
-        return $keys;
+        return $found;
     }
 
     /**
-     * @param list<string> $one
-     * @param list<string> $other
+     * @param array<string, string> $one
+     * @param array<string, string> $other
      */
-    private function isSamePerson(array $one, array $other, int $shared): bool
+    private function comparePeople(array $one, array $other, int $shared): ?MatchReason
     {
         $shortest = min(count($one), count($other));
         if ($shared < 2 || $shared < $shortest - 1) {
-            return false;
+            return null;
         }
         if ($shared === $shortest) {
-            return true;
+            return count($one) === count($other) ? MatchReason::SameWords : MatchReason::PartOfName;
         }
 
-        foreach (array_diff($one, $other) as $word) {
-            foreach (array_diff($other, $one) as $candidate) {
+        foreach (array_diff_key($one, $other) as $word) {
+            foreach (array_diff_key($other, $one) as $candidate) {
                 if (strlen($word) >= 4 && strlen($candidate) >= 4 && 1 === levenshtein($word, $candidate)) {
-                    return true;
+                    return MatchReason::OneLetter;
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     /**
-     * @param list<string> $one
-     * @param list<string> $other
+     * @param array<string, string> $one
+     * @param array<string, string> $other
      */
-    private function isSameCompany(array $one, array $other, int $shared): bool
+    private function compareCompanies(array $one, array $other, int $shared): ?MatchReason
     {
         if ($shared === count($one) && $shared === count($other)) {
-            return true;
+            return MatchReason::SameWords;
         }
 
-        return $shared >= 2
-            && $shared === min(count($one), count($other))
-            && [] !== array_diff(array_intersect($one, $other), self::COMMON_COMPANY_WORDS);
-    }
+        // here the plurals do count: "X Service" is not in "X Services Y"
+        $same = array_intersect($one, $other);
 
-    private function normalizeId(string $id): string
-    {
-        return (string) preg_replace('/[^A-ZÑ&0-9]/u', '', mb_strtoupper($id));
+        $isPart = count($same) >= 2
+            && count($same) === min(count($one), count($other))
+            && [] !== array_diff($same, self::COMMON_COMPANY_WORDS);
+
+        return $isPart ? MatchReason::PartOfName : null;
     }
 }
