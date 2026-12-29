@@ -47,6 +47,7 @@ final class OfacReaderTest extends TestCase
                 documents: [new IdentityDocument('Passport', 'A1234567', 'Mexico')],
                 addresses: [new Address(city: 'Ciudad Inventada', country: 'Mexico')],
                 weakAliases: ['EL INVENTADO'],
+                url: 'https://sanctionssearch.ofac.treas.gov/Details.aspx?id=90001',
             ),
             new ListedParty(
                 id: '90003',
@@ -54,6 +55,7 @@ final class OfacReaderTest extends TestCase
                 name: 'COMERCIALIZADORA INVENTADA DEL NORTE, S.A. DE C.V.',
                 rfcs: ['CIN010203AB1'], // OFAC also writes it without dots
                 programs: ['SDNTK'],
+                url: 'https://sanctionssearch.ofac.treas.gov/Details.aspx?id=90003',
             ),
         ], iterator_to_array((new OfacReader())->read(self::filePath('ofac.xml')), false));
     }
@@ -100,6 +102,13 @@ final class OfacReaderTest extends TestCase
             new Address('Calle Inventada 1, Col. Ficticia', 'Culiacan', 'Sinaloa', '80000', 'Mexico'),
             new Address(country: 'Panama'),
         ], $party->addresses);
+    }
+
+    public function testWithoutAnIdThereIsNoUrl(): void
+    {
+        $path = $this->fileWith('<sdnList><sdnEntry><lastName>INVENTADA</lastName><sdnType>Entity</sdnType></sdnEntry></sdnList>');
+
+        $this->assertNull((new OfacReader())->read($path)->current()->url);
     }
 
     public function testSaysHowManyWereSkipped(): void

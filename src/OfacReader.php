@@ -13,6 +13,8 @@ use Generator;
  */
 final class OfacReader implements ListReader
 {
+    private const RECORD_URL = 'https://sanctionssearch.ofac.treas.gov/Details.aspx?id=';
+
     /**
      * OFAC mixes the documents with other data: "Gender", "Website", "Secondary sanctions risk:", "Digital Currency Address - XBT".
      * They are the "features" of its advanced format. A new type is taken as a document, so that none is lost.
@@ -72,8 +74,10 @@ final class OfacReader implements ListReader
                 );
             }
 
+            $id = XmlFile::text($entry->uid);
+
             yield new ListedParty(
-                id: (string) $entry->uid,
+                id: $id,
                 isIndividual: 'Individual' === $type,
                 name: XmlFile::text($entry->firstName, $entry->lastName),
                 aliases: $aliases,
@@ -86,6 +90,7 @@ final class OfacReader implements ListReader
                 addresses: $addresses,
                 weakAliases: $weakAliases,
                 remarks: XmlFile::text($entry->remarks),
+                url: ctype_digit($id) ? self::RECORD_URL . $id : null,
             );
         }
 

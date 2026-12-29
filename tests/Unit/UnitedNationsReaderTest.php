@@ -95,6 +95,18 @@ final class UnitedNationsReaderTest extends TestCase
         ], $party->documents);
     }
 
+    #[TestWith(['https://www.interpol.int/en/How-we-work/Notices/View-UN-Notices-Individuals#2026-90001', true])]
+    #[TestWith(['https://www.interpol.int/en/How-we-work/Notices/View-UN-Notices-Individuals', false])] // everybody, not this person
+    #[TestWith(['javascript:alert(1)//https://www.interpol.int/a#2026-90001', false])]
+    #[TestWith(['https://www.interpol.int.example/a#2026-90001', false])]
+    #[TestWith(['', false])]
+    public function testUrlIsTheNoticeOfThePerson(string $link, bool $isNotice): void
+    {
+        $path = $this->fileWith("<CONSOLIDATED_LIST><INDIVIDUAL><INTERPOL_LINK>$link</INTERPOL_LINK></INDIVIDUAL></CONSOLIDATED_LIST>");
+
+        $this->assertSame($isNotice ? $link : null, (new UnitedNationsReader())->read($path)->current()->url);
+    }
+
     public function testSkipsNobody(): void
     {
         $parties = (new UnitedNationsReader())->read(self::filePath('un.xml'));

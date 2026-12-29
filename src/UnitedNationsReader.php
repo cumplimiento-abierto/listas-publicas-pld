@@ -36,6 +36,7 @@ final class UnitedNationsReader implements ListReader
                 weakAliases: XmlFile::values($entry, self::ALIAS . '[QUALITY="Low"]/ALIAS_NAME'),
                 listedOn: XmlFile::date('Y-m-d', substr((string) $entry->LISTED_ON, 0, 10)), // some have a time zone
                 remarks: XmlFile::text($entry->COMMENTS1),
+                url: $this->url($entry),
             );
         }
 
@@ -46,6 +47,14 @@ final class UnitedNationsReader implements ListReader
     public function updatedAt(string $path): ?DateTimeImmutable
     {
         return XmlFile::date('Y-m-d', substr((string) XmlFile::rootAttribute($path, 'CONSOLIDATED_LIST', 'dateGenerated'), 0, 10));
+    }
+
+    /** Not all of them have a notice, and some links go to the search page instead of the notice */
+    private function url(SimpleXMLElement $entry): ?string
+    {
+        $url = XmlFile::text($entry->INTERPOL_LINK);
+
+        return 1 === preg_match('~^https://www\.interpol\.int/[^\s#]+#[\w-]+$~D', $url) ? $url : null;
     }
 
     /** @return list<IdentityDocument> only the people have them */

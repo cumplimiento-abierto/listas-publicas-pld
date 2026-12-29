@@ -24,6 +24,7 @@ final readonly class ListedParty
      * @param list<string> $weakAliases too common to compare: they only help whoever reviews a match
      * @param DateTimeImmutable|null $listedOn when it was included in the list. OFAC does not say it
      * @param string $remarks reasons, relations and other comments, all in the same text as the source writes it
+     * @param string|null $url official page of this record: the one of OFAC, or the notice of INTERPOL that the UN links to
      */
     public function __construct(
         public string $id,
@@ -40,6 +41,7 @@ final readonly class ListedParty
         public array $weakAliases = [],
         public ?DateTimeImmutable $listedOn = null,
         public string $remarks = '',
+        public ?string $url = null,
     ) {
     }
 
