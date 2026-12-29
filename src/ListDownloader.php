@@ -41,8 +41,9 @@ final class ListDownloader
      * Downloads a list into $destination. The new file is read completely before replacing the previous one,
      * so an error page or a cut file never overwrites the last good copy.
      *
-     * A cut XML is always noticed. A cut CSV looks like a shorter list, and is only noticed by comparing it with the
-     * previous copy: the first time there is none, so check that DownloadedList::$records makes sense.
+     * A cut CSV is not noticed when the cut is in the last column or between two rows: it looks like a shorter list. Then it is
+     * only noticed by comparing it with the previous copy: the first time there is none, so check that
+     * DownloadedList::$records makes sense.
      *
      * @param string|null $url use it when SAT moved the file, see SatPublicationPage
      * @param DownloadedList|null $previous what the last download returned: if the source still has the same file, and the
