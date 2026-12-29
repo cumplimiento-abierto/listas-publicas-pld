@@ -1,6 +1,5 @@
 name: Una fuente cambió, o falta una lista
 description: La dirección o el formato cambió, o quieres que se agregue otra lista pública
-labels: [ "fuente" ]
 body:
   - type: input
     id: lista
