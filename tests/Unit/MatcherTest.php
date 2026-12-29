@@ -208,6 +208,13 @@ final class MatcherTest extends TestCase
         $this->assertSame([], $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', rfcs: [$rfc])));
     }
 
+    public function testAnRfcWithTheTildeApartIsTheSame(): void
+    {
+        $matcher = new Matcher([new Subject('Otra Persona', isIndividual: true, rfc: "N\u{303}AN\u{303}A800101AB2")]);
+
+        $this->assertSame(MatchReason::Rfc, $matcher->match(new Taxpayer('ÑAÑA800101AB2', 'Prueba', 'FIRMES', null, []))[0]->reason ?? null);
+    }
+
     public function testSearchInAListOfTheSatReturnsEveryRowOfTheSameRfc(): void
     {
         $matcher = new Matcher([

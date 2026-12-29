@@ -57,6 +57,7 @@ Correcciones:
 
 - `Taxpayer::$since` daba una fecha anterior cuando el SAT la escribe con guiones: tres procedimientos del 69-B actual.
 - Pedir la fecha de la lista de la ONU la cargaba completa en memoria (36 MB). Ahora usa menos de 100 KB.
+- Encuentra un RFC con Ñ aunque venga escrita como una N y una tilde aparte, como al copiarla de un PDF.
 - Dos procesos pueden descargar al mismo destino sin estorbarse. En Windows, además, espera si otro proceso está leyendo la copia.
 - Si la carpeta de destino no existe, lanza `DownloadException` también con Guzzle 7.
 
