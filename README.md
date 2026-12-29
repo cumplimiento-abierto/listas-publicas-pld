@@ -95,12 +95,14 @@ Guarda lo que devolvió la descarga y pásalo la siguiente vez. Si la fuente tie
 vuelve a bajar:
 
 ```php
-$previous = is_file('listas/onu.dat') ? unserialize(file_get_contents('listas/onu.dat')) : null;
+$saved = is_file('listas/onu.dat') ? file_get_contents('listas/onu.dat') : '';
+$previous = unserialize($saved, ['allowed_classes' => [DownloadedList::class, PublishedList::class, DateTimeImmutable::class]]) ?: null;
 $list = (new ListDownloader())->download(PublishedList::UnitedNations, 'listas/onu.xml', previous: $previous);
 file_put_contents('listas/onu.dat', serialize($list));
 ```
 
-`downloadAll()` recibe lo mismo en `previous`, por el valor de `PublishedList`.
+`downloadAll()` recibe en `previous` su propio resultado anterior. Para guardarlo, quita antes las que fallaron:
+`array_filter($results, fn ($result) => $result instanceof DownloadedList)`.
 
 ### Si una lista llega mucho más corta
 

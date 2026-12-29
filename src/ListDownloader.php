@@ -66,7 +66,7 @@ final class ListDownloader
      *
      * @param iterable<PublishedList> $lists such as PublishedList::cases()
      * @param array<string, string> $urls by PublishedList value, as SatPublicationPage::links() returns them
-     * @param array<string, DownloadedList> $previous by PublishedList value, what the last download returned
+     * @param array<string, DownloadedList|ListException> $previous what the last downloadAll() returned
      * @return array<string, DownloadedList|ListException> by PublishedList value
      */
     public function downloadAll(iterable $lists, string $folder, array $urls = [], array $previous = []): array
@@ -74,12 +74,13 @@ final class ListDownloader
         $failed = $downloads = [];
         foreach ($lists as $list) {
             $key = $list->value;
+            $last = $previous[$key] ?? null;
             try {
                 $downloads[$key] = new PendingDownload(
                     $list,
                     $folder . '/' . $list->fileName(),
                     $urls[$key] ?? null,
-                    $previous[$key] ?? null,
+                    $last instanceof DownloadedList ? $last : null,
                     $this->minimumRatio,
                 );
             } catch (DownloadException $exception) {

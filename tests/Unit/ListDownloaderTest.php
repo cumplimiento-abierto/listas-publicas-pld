@@ -175,6 +175,20 @@ final class ListDownloaderTest extends TestCase
         $this->assertSame(['69-csd-sin-efectos.csv', '69-firmes.csv', '69-no-localizados.csv', 'onu.xml'], $files);
     }
 
+    public function testDownloadAllTakesItsOwnResultAsThePreviousOne(): void
+    {
+        $previous = [PublishedList::NotLocated->value => $this->previousDownload(), PublishedList::FirmDebts->value => new DownloadException('404')];
+        $folder = $this->destination . '-folder';
+        mkdir($folder);
+
+        $results = (new ListDownloader($this->clientByFile(['Firmes.csv' => new Response(200, [], self::listWith(1))])))
+            ->downloadAll([PublishedList::FirmDebts], $folder, previous: $previous);
+
+        unlink($folder . '/69-firmes.csv');
+        rmdir($folder);
+        $this->assertInstanceOf(DownloadedList::class, $results['69-firmes']);
+    }
+
     public function testDownloadAllWithProblemsBeforeTheRequest(): void
     {
         $results = (new ListDownloader($this->clientByFile(['Firmes.csv' => new Response(200, [], self::listWith(1))])))
