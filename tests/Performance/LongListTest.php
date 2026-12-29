@@ -96,7 +96,10 @@ final class LongListTest extends TestCase
 
     private function countRecords(PublishedList $list, string $path): int
     {
-        return iterator_count($list->reader()->read($path));
+        $reader = $list->reader();
+        $reader->updatedAt($path); // it must not load the list either
+
+        return iterator_count($reader->read($path));
     }
 
     /** Of the whole process: memory_get_peak_usage() does not see the memory of libxml */
