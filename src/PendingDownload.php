@@ -81,7 +81,12 @@ final class PendingDownload
         }
 
         $reader = $this->list->reader();
-        $records = iterator_count($reader->read($this->partial->path));
+        try {
+            $records = iterator_count($reader->read($this->partial->path));
+        } catch (UnreadableListException $exception) {
+            // the partial file will not be there: say where it came from
+            throw new UnreadableListException(str_replace($this->partial->path, "downloaded from {$this->url}", $exception->getMessage()), previous: $exception);
+        }
         if (0 === $records) {
             throw new UnreadableListException("The file downloaded from {$this->url} has no records");
         }

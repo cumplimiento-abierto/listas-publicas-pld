@@ -231,8 +231,10 @@ final class ListDownloaderTest extends TestCase
         try {
             (new ListDownloader($client))->download($list, $this->destination);
             $this->fail("$file was accepted as a list");
-        } catch (UnreadableListException) {
+        } catch (UnreadableListException $exception) {
             $this->assertStringEqualsFile($this->destination, 'last good copy');
+            $this->assertStringContainsString("downloaded from {$list->url()}", $exception->getMessage());
+            $this->assertStringNotContainsString('.part', $exception->getMessage());
         }
     }
 
