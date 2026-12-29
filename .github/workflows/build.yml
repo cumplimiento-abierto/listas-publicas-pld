@@ -28,16 +28,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer-normalize
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php composer-normalize
       - name: Composer normalize
-        run: composer-normalize --dry-run
+        run: php tools/composer-normalize normalize --dry-run
       - name: Composer validate
         run: composer validate --strict
 
@@ -48,16 +51,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
-          tools: cs2pr, phpcs
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php phpcs cs2pr
       - name: Code style (phpcs)
-        run: phpcs -q --report=checkstyle | cs2pr
+        run: php tools/phpcs -q --report=checkstyle | php tools/cs2pr
 
   php-cs-fixer:
     name: Code style (php-cs-fixer)
@@ -66,16 +72,19 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
-          tools: cs2pr, php-cs-fixer
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php php-cs-fixer cs2pr
       - name: Code style (php-cs-fixer)
-        run: php-cs-fixer fix --dry-run --format=checkstyle | cs2pr
+        run: php tools/php-cs-fixer fix --dry-run --format=checkstyle | php tools/cs2pr
 
   phpstan:
     name: Code analysis (phpstan)
@@ -84,18 +93,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.4'
           coverage: none
-          tools: composer:v2, phpstan
+          tools: composer:v2
         env:
           fail-fast: true
+      - name: Install tools
+        run: php tools/install.php phpstan
       - name: Get composer cache directory
         id: composer-cache
         shell: bash
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -105,7 +118,7 @@ jobs:
       - name: Install project dependencies
         run: composer upgrade --no-interaction --no-progress --prefer-dist
       - name: PHPStan
-        run: phpstan analyse --no-progress --verbose
+        run: php tools/phpstan analyse --no-progress --verbose
       - name: Known vulnerabilities
         run: composer audit
 
@@ -122,9 +135,12 @@ jobs:
         include:
           - { os: 'ubuntu', php-version: '8.2', dependencies: 'lowest' }
           - { os: 'windows', php-version: '8.4', dependencies: 'highest' }
+          - { os: 'macos', php-version: '8.4', dependencies: 'highest' }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
@@ -137,7 +153,7 @@ jobs:
       - name: Get composer cache directory
         id: composer-cache
         shell: bash
-        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+        run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
       - name: Cache dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -147,7 +163,7 @@ jobs:
       - name: Install project dependencies
         run: composer upgrade --no-interaction --no-progress --prefer-dist ${{ matrix.dependencies == 'lowest' && '--prefer-lowest --prefer-stable' || '' }}
       - name: Tests (phpunit)
-        run: php vendor/bin/phpunit --testdox
+        run: php vendor/bin/phpunit --testsuite Default,Robustness --testdox
 
   coverage:
     name: Code coverage
@@ -156,6 +172,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
@@ -172,11 +190,77 @@ jobs:
           php vendor/bin/phpunit --no-progress --colors=never --coverage-text=build/coverage.txt
           { echo '```'; cat build/coverage.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+  mutation:
+    name: Mutation testing
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: pcov
+          tools: composer:v2
+        env:
+          fail-fast: true
+      - name: Install tools
+        run: php tools/install.php infection
+      - name: Install project dependencies
+        run: composer upgrade --no-interaction --no-progress --prefer-dist
+      - name: Infection
+        run: composer dev:mutation
+
+  performance:
+    name: Memory with long lists
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+        env:
+          fail-fast: true
+      - name: Install project dependencies
+        run: composer upgrade --no-interaction --no-progress --prefer-dist
+      - name: Read long lists, with the time in the summary of the run
+        shell: bash
+        run: |
+          composer dev:performance | tee build/performance.txt
+          { echo '```'; grep ' records in ' build/performance.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  workflows:
+    name: Workflows (actionlint and zizmor)
+    runs-on: "ubuntu-latest"
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Errors (actionlint)
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 # Go checks its sum
+      - name: Security (zizmor)
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          advanced-security: false # it would need to write on the repository
+          annotations: true
+
   # The only check to require on the branch rules: it does not change when the matrix does
   build-ok:
     name: Build OK
     if: always()
-    needs: [composer-normalize, phpcs, php-cs-fixer, phpstan, tests, coverage]
+    needs: [composer-normalize, phpcs, php-cs-fixer, phpstan, tests, coverage, mutation, performance, workflows]
     runs-on: "ubuntu-latest"
     timeout-minutes: 5
     steps:
