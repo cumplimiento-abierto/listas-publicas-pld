@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld;
 
+use DateTimeImmutable;
+
 /**
  * A person or company on a sanctions list.
  */
@@ -17,6 +19,12 @@ final readonly class ListedParty
      * @param list<string> $curps
      * @param list<string> $countries of nationality, citizenship and addresses
      * @param list<string> $programs the sanctions programs it is listed for
+     * @param list<IdentityDocument> $documents without RFC and CURP, which have their own fields
+     * @param list<Address> $addresses
+     * @param list<string> $weakAliases too common to compare: they only help whoever reviews a match
+     * @param DateTimeImmutable|null $listedOn when it was included in the list. OFAC does not say it
+     * @param string $remarks reasons, relations and other comments, all in the same text as the source writes it
+     * @param string|null $url official page of this record: the one of OFAC, or the notice of INTERPOL that the UN links to
      */
     public function __construct(
         public string $id,
@@ -28,6 +36,12 @@ final readonly class ListedParty
         public array $curps = [],
         public array $countries = [],
         public array $programs = [],
+        public array $documents = [],
+        public array $addresses = [],
+        public array $weakAliases = [],
+        public ?DateTimeImmutable $listedOn = null,
+        public string $remarks = '',
+        public ?string $url = null,
     ) {
     }
 

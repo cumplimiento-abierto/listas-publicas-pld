@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CumplimientoAbierto\ListasPublicasPld;
 
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
+use DateTimeImmutable;
 use DOMDocument;
 use Generator;
 use SimpleXMLElement;
@@ -21,10 +22,7 @@ final class XmlFile
      */
     public static function elements(string $path, string ...$names): Generator
     {
-        $xml = new XMLReader();
-        if (! is_file($path) || ! @$xml->open($path, null, LIBXML_NONET)) {
-            throw new UnreadableListException("The file $path cannot be opened");
-        }
+        $xml = self::open($path);
 
         try {
             $complete = false;
@@ -52,6 +50,39 @@ final class XmlFile
         }
     }
 
+    /**
+     * An attribute of the root element, without reading the rest of the file.
+     *
+     * @throws UnreadableListException
+     */
+    public static function rootAttribute(string $path, string $root, string $attribute): ?string
+    {
+        $xml = self::open($path);
+
+        try {
+            while (@$xml->read()) {
+                if (XMLReader::ELEMENT === $xml->nodeType) {
+                    return $root === $xml->localName ? $xml->getAttribute($attribute) : null;
+                }
+            }
+        } finally {
+            $xml->close();
+        }
+
+        throw new UnreadableListException("The file $path is not an XML");
+    }
+
+    /** @throws UnreadableListException */
+    private static function open(string $path): XMLReader
+    {
+        $xml = new XMLReader();
+        if (! is_file($path) || ! @$xml->open($path, null, LIBXML_NONET)) {
+            throw new UnreadableListException("The file $path cannot be opened");
+        }
+
+        return $xml;
+    }
+
     /** @return list<string> the different texts found, without the empty ones */
     public static function values(SimpleXMLElement $element, string $xpath): array
     {
@@ -64,6 +95,14 @@ final class XmlFile
         }
 
         return $values;
+    }
+
+    /** Without the date if it does not exist, such as February 31st */
+    public static function date(string $format, SimpleXMLElement|string|null $text): ?DateTimeImmutable
+    {
+        $date = DateTimeImmutable::createFromFormat("!$format", self::text($text));
+
+        return false === $date || false !== DateTimeImmutable::getLastErrors() ? null : $date;
     }
 
     public static function text(SimpleXMLElement|string|null ...$parts): string
