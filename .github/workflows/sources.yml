@@ -55,9 +55,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TITLE: La revisión semanal de las fuentes falló
+          TITLE: No se pudo leer una lista oficial
           BODY: >-
-            Una fuente oficial movió o cambió su archivo, o su servidor no respondió. El detalle está en
+            La revisión semanal falló. Puede que una fuente haya movido o cambiado su archivo,
+            o que su servidor no respondiera. Revise cuál fue en
             ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           number=$(gh issue list --state open --author 'github-actions[bot]' --limit 100 --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
