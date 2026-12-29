@@ -31,6 +31,7 @@ final class RetryHandlerTest extends TestCase
         return [
             'without connection' => [new ConnectException('cURL error 7: Failed to connect', new Request('GET', '/')), 1000],
             'slow to connect' => [new ConnectException('cURL error 28: Connection timed out after 10000 milliseconds', new Request('GET', '/')), 1000],
+            'stopped halfway' => [new ConnectException('cURL error 28: Operation too slow. Less than 1024 bytes/sec transferred the last 30 seconds', new Request('GET', '/')), 1000],
             'cut after the headers' => [new BadResponseException('cURL error 18: transfer closed', new Request('GET', '/'), new Response()), 1000],
             'overloaded' => [new Response(503), 1000],
             'too many requests' => [new Response(429, ['Retry-After' => '30']), 30_000],

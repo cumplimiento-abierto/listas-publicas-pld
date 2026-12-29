@@ -70,7 +70,7 @@ sin perder los reintentos:
 use CumplimientoAbierto\ListasPublicasPld\RetryHandler;
 use GuzzleHttp\Client;
 
-$client = new Client(['handler' => RetryHandler::create(), 'timeout' => 180, 'proxy' => 'http://proxy.example:8080']);
+$client = new Client(['handler' => RetryHandler::create(), 'timeout' => 900, 'proxy' => 'http://proxy.example:8080']);
 $downloader = new ListDownloader($client);
 ```
 
