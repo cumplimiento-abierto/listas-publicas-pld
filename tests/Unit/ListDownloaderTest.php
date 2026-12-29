@@ -222,23 +222,30 @@ final class ListDownloaderTest extends TestCase
         }
     }
 
-    public function testACutListDoesNotReplaceTheLastGoodCopy(): void
+    public function testAListWithLessThanHalfOfTheRecordsDoesNotReplaceTheLastGoodCopy(): void
     {
         $complete = self::listWith(100);
         file_put_contents($this->destination, $complete);
-        $client = $this->clientWith(new Response(200, [], substr($complete, 0, intdiv(strlen($complete), 2))));
+        $client = $this->clientWith(new Response(200, [], self::listWith(49)));
 
         try {
             (new ListDownloader($client))->download(PublishedList::NotLocated, $this->destination);
-            $this->fail('A cut list was accepted');
+            $this->fail('A list with 49 of 100 records was accepted');
         } catch (ShrunkenListException $exception) {
-            $this->assertMatchesRegularExpression('/ 50 records .* has 100/', $exception->getMessage());
+            $this->assertMatchesRegularExpression('/ 49 records .* has 100/', $exception->getMessage());
             $this->assertStringEqualsFile($this->destination, $complete);
         }
     }
 
+    public function testAListWithHalfOfTheRecordsReplacesTheLastCopy(): void
+    {
+        file_put_contents($this->destination, self::listWith(100));
+        $client = $this->clientWith(new Response(200, [], self::listWith(50)));
+
+        $this->assertSame(50, (new ListDownloader($client))->download(PublishedList::NotLocated, $this->destination)->records);
+    }
+
     #[TestWith([100, 80, 0.8])]
-    #[TestWith([100, 50, 0.5])]
     #[TestWith([4, 3, 0.8])]
     #[TestWith([100, 1, 0.0])]
     public function testAListCanShrinkUpToTheLimit(int $previous, int $records, float $minimumRatio): void

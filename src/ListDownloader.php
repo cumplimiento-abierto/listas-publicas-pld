@@ -25,9 +25,10 @@ final class ListDownloader
     /**
      * @param ClientInterface|null $client yours, for example with a proxy. Give it a RetryHandler to keep the retries
      * @param float $minimumRatio from 0 to 1: a new file with less than this part of the records of the copy it would replace
-     * is rejected. In 2026 the list that shrank the most kept 69% of its records in eleven months. Use 0 to accept any.
+     * is rejected. Lists do shrink: 69-firmes kept 61% of its records in a year, and 69-exigibles 49% in five months of 2026.
+     * Use 0 to accept any.
      */
-    public function __construct(?ClientInterface $client = null, private readonly float $minimumRatio = 0.8)
+    public function __construct(?ClientInterface $client = null, private readonly float $minimumRatio = 0.5)
     {
         $this->client = $client ?? new Client([
             'handler' => RetryHandler::create(),
