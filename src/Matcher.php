@@ -183,6 +183,9 @@ final class Matcher
         if ($shared === count($one) && $shared === count($other)) {
             return MatchReason::SameWords;
         }
+        if ($shared < 2) { // most of them: they only share a word such as "GRUPO"
+            return null;
+        }
 
         // here the plurals do count: "X Service" is not in "X Services Y"
         $same = array_intersect($one, $other);
