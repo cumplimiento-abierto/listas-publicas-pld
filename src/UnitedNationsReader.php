@@ -54,7 +54,7 @@ final class UnitedNationsReader implements ListReader
     {
         $url = XmlFile::text($entry->INTERPOL_LINK);
 
-        return 1 === preg_match('~^https://www\.interpol\.int/[^\s#]+#[\w-]+$~D', $url) ? $url : null;
+        return 1 === preg_match('~^https://www\.interpol\.int/[^\s#"\'<>]+#[\w-]+$~D', $url) ? $url : null;
     }
 
     /** @return list<IdentityDocument> only the people have them */

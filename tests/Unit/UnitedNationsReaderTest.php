@@ -99,6 +99,7 @@ final class UnitedNationsReaderTest extends TestCase
     #[TestWith(['https://www.interpol.int/en/How-we-work/Notices/View-UN-Notices-Individuals', false])] // everybody, not this person
     #[TestWith(['javascript:alert(1)//https://www.interpol.int/a#2026-90001', false])]
     #[TestWith(['https://www.interpol.int.example/a#2026-90001', false])]
+    #[TestWith(['https://www.interpol.int/"&gt;&lt;img/src/onerror=alert(1)&gt;#a', false])]
     #[TestWith(['', false])]
     public function testUrlIsTheNoticeOfThePerson(string $link, bool $isNotice): void
     {
