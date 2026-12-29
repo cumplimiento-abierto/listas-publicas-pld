@@ -28,6 +28,12 @@ final readonly class Taxpayer
     ) {
     }
 
+    /** Only in the lists of 69-B and 69-B Bis, and only if the situation is a known one: $situation always has the text */
+    public function article69BSituation(): ?Article69BSituation
+    {
+        return Article69BSituation::fromText($this->situation);
+    }
+
     public function isIndividual(): bool
     {
         return 13 === mb_strlen($this->rfc);
