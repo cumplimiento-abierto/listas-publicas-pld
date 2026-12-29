@@ -197,6 +197,19 @@ final class SatReaderTest extends TestCase
         (new SatReader())->read($path)->current();
     }
 
+    /** Every row of the real lists has the columns of the header */
+    #[TestWith(['INV010203GH5,INVENTADA,FIR'])] // cut
+    #[TestWith(["INV010203GH5,\"INVENTADA,FIRMES,01/01/2014\nFIC010203AB1,\"FICTICIA, S.C.\",FIRMES,01/01/2014\n"])] // a loose quote joins two rows
+    public function testFailsWithADamagedRowInsteadOfLosingTaxpayers(string $rows): void
+    {
+        $taxpayers = (new SatReader())->read($this->fileWith("RFC,NOMBRE,SUPUESTO,FECHA\nDAT010203CD3,DATOS,FIRMES,01/01/2014\n\n$rows"));
+        $this->assertSame('DAT010203CD3', $taxpayers->current()->rfc);
+
+        $this->expectException(UnreadableListException::class);
+        $this->expectExceptionMessage('row 2 ');
+        $taxpayers->next();
+    }
+
     #[TestWith(['error-page.html'])]
     #[TestWith(['not-found.csv'])]
     public function testFailsWithWhatIsNotAList(string $file): void

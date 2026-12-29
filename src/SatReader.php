@@ -24,7 +24,8 @@ final class SatReader implements ListReader
     ];
 
     /**
-     * Rows whose RFC does not identify anybody are skipped: see SkipReason.
+     * Rows whose RFC does not identify anybody are skipped: see SkipReason. A row that does not have the columns of the header
+     * means that the file is cut or damaged; a cut in the last column is not noticed.
      *
      * @return Generator<int, Taxpayer, mixed, array<string, int>>
      * @throws UnreadableListException
@@ -42,14 +43,21 @@ final class SatReader implements ListReader
             $publicationColumns = $this->findPublicationColumns($names);
             $dateColumns = [];
             $skipped = [];
+            $number = 0;
 
             while (null !== ($row = $this->readRow($file))) {
+                if ('' === implode('', $row)) { // an empty line is not a record
+                    continue;
+                }
+                $number++;
+                if (count($row) !== count($header)) {
+                    throw new UnreadableListException("The file $path is cut or damaged: the row $number does not have the columns of the header");
+                }
+
                 $rfc = mb_strtoupper($row[$rfcColumn] ?? '');
                 $reason = $this->skipReason($rfc);
                 if (null !== $reason) {
-                    if ('' !== implode('', $row)) { // an empty line is not a record
-                        $skipped[$reason->value] = ($skipped[$reason->value] ?? 0) + 1;
-                    }
+                    $skipped[$reason->value] = ($skipped[$reason->value] ?? 0) + 1;
                     continue;
                 }
 
@@ -61,7 +69,7 @@ final class SatReader implements ListReader
                     $row[$nameColumn] ?? '',
                     $situation,
                     $this->latestDate($row, $dateColumns[$situation]),
-                    array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), '')),
+                    array_combine($header, $row),
                     $this->publications($row, $publicationColumns),
                 );
             }
