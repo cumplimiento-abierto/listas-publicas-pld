@@ -84,9 +84,9 @@ El mismo RFC o la misma CURP siempre coinciden. Por nombre:
 
 - **Personas:** todas las palabras del nombre más corto están en el otro, en cualquier orden y mínimo dos. Si el más corto tiene
   tres o más, una de ellas puede tener una sola letra distinta.
-- **Empresas:** todas las palabras del nombre más corto están en el otro, mínimo dos y una que no sea genérica («Grupo»,
-  «Comercializadora»); o las dos tienen las mismas palabras.
-- No cuentan los acentos, las partículas («de la»), el tipo de sociedad («S.A. de C.V.») ni las letras que suenan igual.
+- **Empresas:** todas las palabras del nombre más corto están en el otro, mínimo dos y una que no sea genérica ("Grupo",
+  "Comercializadora"); o las dos tienen las mismas palabras.
+- No cuentan los acentos, las partículas ("de la"), el tipo de sociedad ("S.A. de C.V.") ni las letras que suenan igual.
 - `isAnotherAge` avisa que se llama igual pero nació en otro año, con uno de margen. Si la lista no trae la fecha, o dice que es
   aproximada, nadie se descarta.
 
@@ -125,8 +125,8 @@ foreach (PublishedList::Article69B->reader()->read('listas/69-b.csv') as $taxpay
 ```
 
 - **Un RFC puede venir varias veces en la misma lista**, incluso con situaciones distintas: cada renglón es otro
-  procedimiento. Si te quedas con el último, puedes perder un «Definitivo».
-- **En el 69-B no todos son «Definitivo».** También vienen los que desvirtuaron o ganaron un juicio: revisa `situation`.
+  procedimiento. Si te quedas con el último, puedes perder un "Definitivo".
+- **En el 69-B no todos son "Definitivo".** También vienen los que desvirtuaron o ganaron un juicio: revisa `situation`.
 - **Hay renglones cuyo RFC no identifica a nadie**, y se omiten: el SAT oculta algunos con `XXXXXXXXXXXX`, y otros traen el
   genérico de extranjeros (`XEXX010101000`), que marcaría a cualquier extranjero.
 - **El 69-B sale con retraso.** Cada corte se publica alrededor de mes y medio después.
