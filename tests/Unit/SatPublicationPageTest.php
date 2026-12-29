@@ -107,6 +107,12 @@ final class SatPublicationPageTest extends TestCase
         (new SatPublicationPage($client))->links();
     }
 
+    public function testLinksOfAnAddressThatIsNotValid(): void
+    {
+        $this->expectException(DownloadException::class);
+        (new SatPublicationPage($this->clientWith(new Response()), 'https://:80:x'))->links();
+    }
+
     public function testLinksWithHttpError(): void
     {
         $this->expectException(DownloadException::class);

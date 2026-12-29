@@ -55,9 +55,8 @@ final class SatPublicationPage
      */
     public function links(): array
     {
-        $page = new Uri($this->url);
-
         try {
+            $page = new Uri($this->url);
             $html = (string) $this->client->request('GET', $this->url, [
                 RequestOptions::HTTP_ERRORS => true,
                 RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
@@ -66,7 +65,7 @@ final class SatPublicationPage
                     $page = $stats->getEffectiveUri();
                 },
             ])->getBody();
-        } catch (GuzzleException $exception) {
+        } catch (GuzzleException | MalformedUriException $exception) {
             throw new DownloadException("Unable to download {$this->url}: {$exception->getMessage()}", previous: $exception);
         }
 
