@@ -15,8 +15,8 @@ return (new PhpCsFixer\Config())
     ->setRules([
         '@PSR12' => true,
         '@PSR12:risky' => true,
-        '@PHP8x2Migration' => true,
-        '@PHP8x2Migration:risky' => true,
+        '@PHP8x3Migration' => true,
+        '@PHP8x2Migration:risky' => true, // there is none for 8.3
         // symfony
         'array_indentation' => true,
         'class_attributes_separation' => true,

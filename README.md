@@ -292,9 +292,10 @@ Todas las excepciones extienden de `ListException`, y en todas tu copia anterior
 
 ## Compatibilidad
 
-| Versión | PHP                | Guzzle     |
-|---------|--------------------|------------|
-| 0.1.0   | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 |
+| Versión      | PHP                | Guzzle     |
+|--------------|--------------------|------------|
+| Sin publicar | 8.3, 8.4, 8.5      | 7.10 u 8.3 |
+| 0.1.0        | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 |
 
 Usamos [Versionado Semántico 2.0.0](docs/SEMVER.md).
 

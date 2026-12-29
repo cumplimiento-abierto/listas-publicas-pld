@@ -6,6 +6,7 @@ Usamos [Versionado Semántico 2.0.0](SEMVER.md).
 
 Cambios que pueden romper tu código:
 
+- Requiere PHP 8.3 o superior: el soporte de seguridad de PHP 8.2 termina el 31 de diciembre de 2026.
 - `PublishedList::fileName()` devuelve otro nombre: `69-b.csv` en lugar de `Listado_completo_69-B.csv`. Antes, la consolidada de
   OFAC y la de la ONU eran el mismo archivo en Windows y macOS. Si guardabas con `fileName()`, cambia también de dónde lees: el
   archivo anterior se queda en la carpeta, sin actualizarse.
