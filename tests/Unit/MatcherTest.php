@@ -63,6 +63,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['Eva PRUEBA INVENTADO', 'Eda Prueba Inventado'])] // a letter of a short word
     #[TestWith(['Juan RUZ PRUEBA', 'Juan Ruiz Prueba'])] // even if the other one is not short
     #[TestWith(['Juan PRUEBA INVENTADO SUPUESTO', 'Juan Prueba Inventaro Distinto'])] // one letter, and another surname
+    #[TestWith(['Juan PRUEBA SUPUESTO', 'Juan Prueba Pruega'])] // one letter, but of a word that is already in both
     #[TestWith(['Juan PRUEBA PRUEBA', 'Juan Antonio Prueba'])] // two surnames that are the same are not only one
     #[TestWith(['Juan PRUEBA PRUEBA', 'Juan Prueba Inventado'])]
     #[TestWith(['Juan Antonio PRUEBA PRUEBA', 'Juan Antonio Pruega Pruebo'])] // one letter in each one
