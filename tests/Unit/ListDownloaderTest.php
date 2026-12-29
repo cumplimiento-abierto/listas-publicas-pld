@@ -233,6 +233,7 @@ final class ListDownloaderTest extends TestCase
             $this->fail('A list with 49 of 100 records was accepted');
         } catch (ShrunkenListException $exception) {
             $this->assertMatchesRegularExpression('/ 49 records .* has 100/', $exception->getMessage());
+            $this->assertStringContainsString('new ListDownloader(minimumRatio: 0)', $exception->getMessage());
             $this->assertStringEqualsFile($this->destination, $complete);
         }
     }

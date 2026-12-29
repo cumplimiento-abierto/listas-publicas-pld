@@ -89,7 +89,8 @@ final class PendingDownload
         $previous = $hash === $this->currentHash ? 0 : $this->countPrevious($reader);
         if ($records < floor($previous * $this->minimumRatio)) {
             throw new ShrunkenListException(
-                "The file downloaded from {$this->url} has $records records and the copy in {$this->destination} has $previous: it may be cut",
+                "The file downloaded from {$this->url} has $records records and the copy in {$this->destination} has $previous: it may be cut. "
+                . 'If the list did shrink, accept it with new ListDownloader(minimumRatio: 0)',
             );
         }
 
