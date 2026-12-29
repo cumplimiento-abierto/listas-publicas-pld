@@ -15,8 +15,8 @@ Cambios que pueden romper tu código:
 - Se rechaza un CSV del SAT si un renglón no tiene las columnas del encabezado: está cortado o trae una comilla suelta. Antes se
   leía como una lista más corta.
 - Se rechaza una lista del SAT sin la columna del nombre o de la situación. Antes esos datos llegaban vacíos.
-- `SatPublicationPage::links()` lanza `DownloadException` si una lista sólo está enlazada sin `https` o fuera de los dominios
-  conocidos. Antes la omitía o aceptaba cualquier dominio.
+- `SatPublicationPage::links()` lanza `DownloadException` si la página no enlaza ninguna lista, o si enlaza una sólo sin `https` o
+  fuera de los dominios conocidos. Antes la omitía o aceptaba cualquier dominio.
 - `updatedAt()` da `null` con una fecha imposible de OFAC o de la ONU. Antes daba otra fecha.
 - `PublishedList` tiene seis casos nuevos: revisa tus `match` sin `default`.
 - `MatchReason::Name` ya no existe: ahora es `SameWords`, `PartOfName` u `OneLetter`.

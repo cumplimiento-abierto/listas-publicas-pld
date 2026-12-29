@@ -273,7 +273,10 @@ $links = (new SatPublicationPage())->links();
 $results = (new ListDownloader())->downloadAll(PublishedList::cases(), 'listas', $links);
 ```
 
-Si una lista sólo está enlazada sin `https` o fuera de los dominios conocidos, `links()` lanza una excepción con la dirección.
+**Si una lista del SAT no está en `$links`**, la página ya no la enlaza y se usa la dirección conocida, que puede tener datos
+viejos: revísala. Si no enlaza ninguna, `links()` lanza una excepción.
+
+También la lanza, con la dirección, si una lista sólo está enlazada sin `https` o fuera de los dominios conocidos.
 Comprueba que sea del SAT y agrega el dominio: `new SatPublicationPage(hosts: [...SatPublicationPage::HOSTS, 'nuevo.example'])`.
 
 ## Saber si una lista cambió

@@ -50,8 +50,8 @@ final class SatPublicationPage
     /**
      * @return array<string, string> current address of each list, by PublishedList value. A list that is not
      * linked by the page is not included.
-     * @throws DownloadException also when a list is only linked without https or outside $hosts: leaving it out would
-     * look like SAT did not move it
+     * @throws DownloadException also when there is no list, or one is only linked without https or outside $hosts: leaving it
+     * out would look like SAT did not move it
      */
     public function links(): array
     {
@@ -95,6 +95,9 @@ final class SatPublicationPage
         $rejected = array_diff_key($rejected, $links);
         if ([] !== $rejected) {
             throw new DownloadException("{$this->url} links to addresses without https or outside the known hosts: " . implode(', ', $rejected));
+        }
+        if ([] === $links) {
+            throw new DownloadException("{$this->url} does not link to any list: it may be under maintenance, or SAT moved them to another page");
         }
 
         return $links;

@@ -87,9 +87,13 @@ final class SatPublicationPageTest extends TestCase
         ], $page->links());
     }
 
-    public function testLinksOnAnEmptyPage(): void
+    #[TestWith([''])]
+    #[TestWith(['<h1>En mantenimiento</h1><a href="/contacto.html">Contacto</a>'])]
+    public function testAPageWithoutListsDoesNotLookLikeNothingMoved(string $html): void
     {
-        $this->assertSame([], (new SatPublicationPage($this->clientWith(new Response(200))))->links());
+        $this->expectException(DownloadException::class);
+        $this->expectExceptionMessage('does not link to any list');
+        (new SatPublicationPage($this->clientWith(new Response(200, [], $html))))->links();
     }
 
     public function testLinksWithHttpError(): void
