@@ -98,13 +98,11 @@ final class SatPublicationPageTest extends TestCase
 
     public function testDoesNotFollowARedirectionWithoutHttps(): void
     {
-        $client = new Client(['handler' => HandlerStack::create(new MockHandler([
-            new Response(302, ['Location' => 'http://www.sat.gob.mx/pagina.html']),
-            new Response(200, [], '<a href="' . self::FILES . 'Firmes.csv">Firmes</a>'),
-        ]))]);
+        $page = new SatPublicationPage();
+        $this->answer($page, new Response(302, ['Location' => 'http://www.sat.gob.mx/pagina.html']), new Response(200, [], '<a href="' . self::FILES . 'Firmes.csv">Firmes</a>'));
 
         $this->expectException(DownloadException::class);
-        (new SatPublicationPage($client))->links();
+        $page->links();
     }
 
     public function testLinksOfAnAddressThatIsNotValid(): void

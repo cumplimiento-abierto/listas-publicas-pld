@@ -33,6 +33,7 @@ final class ListDownloader
         $this->client = $client ?? new Client([
             'handler' => RetryHandler::create(),
             RequestOptions::CONNECT_TIMEOUT => 10,
+            RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
             RequestOptions::TIMEOUT => 900, // the longest list has 60 MB: a slow connection needs its time
         ]);
     }

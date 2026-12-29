@@ -279,17 +279,26 @@ final class ListDownloaderTest extends TestCase
 
     public function testDoesNotFollowARedirectionWithoutHttps(): void
     {
-        $client = new Client(['handler' => HandlerStack::create(new MockHandler([
-            new Response(302, ['Location' => 'http://www.sat.gob.mx/No_localizados.csv']),
-            new Response(200, [], self::listWith(10)),
-        ]))]);
+        $downloader = new ListDownloader();
+        $this->answer($downloader, new Response(302, ['Location' => 'http://www.sat.gob.mx/No_localizados.csv']), new Response(200, [], self::listWith(10)));
 
         try {
-            (new ListDownloader($client))->download(PublishedList::NotLocated, $this->destination);
+            $downloader->download(PublishedList::NotLocated, $this->destination);
             $this->fail('It was followed');
         } catch (DownloadException) {
             $this->assertStringEqualsFile($this->destination, 'last good copy');
         }
+    }
+
+    public function testYourClientDecidesWhichRedirectionsToFollow(): void
+    {
+        $client = new Client(['allow_redirects' => false, 'handler' => HandlerStack::create(new MockHandler([
+            new Response(302, ['Location' => 'https://nuevo.example/No_localizados.csv']),
+            new Response(200, [], self::listWith(10)),
+        ]))]);
+
+        $this->expectException(UnreadableListException::class);
+        (new ListDownloader($client))->download(PublishedList::NotLocated, $this->destination);
     }
 
     public function testHttpErrorDoesNotReplaceTheLastGoodCopy(): void

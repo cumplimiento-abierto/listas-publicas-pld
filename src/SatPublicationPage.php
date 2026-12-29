@@ -44,6 +44,7 @@ final class SatPublicationPage
             'handler' => RetryHandler::create(),
             RequestOptions::CONNECT_TIMEOUT => 10,
             RequestOptions::TIMEOUT => 60,
+            RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
         ]);
     }
 
@@ -59,7 +60,6 @@ final class SatPublicationPage
             $page = new Uri($this->url);
             $html = (string) $this->client->request('GET', $this->url, [
                 RequestOptions::HTTP_ERRORS => true,
-                RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
                 // the relative links depend on where the redirections end
                 RequestOptions::ON_STATS => static function (TransferStats $stats) use (&$page): void {
                     $page = $stats->getEffectiveUri();

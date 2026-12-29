@@ -53,13 +53,12 @@ final class PendingDownload
         $this->previous = $isTheCopy ? $previous : null;
     }
 
-    /** @return array{sink: string, http_errors: bool, allow_redirects: array{protocols: non-empty-list<string>}, headers: array<string, string>} for Guzzle */
+    /** @return array{sink: string, http_errors: bool, headers: array<string, string>} for Guzzle */
     public function options(): array
     {
         return [
             RequestOptions::SINK => $this->partial->path,
             RequestOptions::HTTP_ERRORS => true,
-            RequestOptions::ALLOW_REDIRECTS => ['protocols' => ['https']],
             RequestOptions::HEADERS => array_filter([
                 'If-None-Match' => $this->previous?->etag,
                 'If-Modified-Since' => $this->previous?->modifiedAt?->setTimezone(new DateTimeZone('UTC'))->format(self::HTTP_DATE),
