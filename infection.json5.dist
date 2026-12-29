@@ -2,8 +2,8 @@
     "source": {
         "directories": [ "src" ]
     },
-    // of the files in composer dev:mutation, measured on 2026-12-28: raise it when it improves
-    "minMsi": 82,
+    // of the files in composer dev:mutation, measured on 2026-12-29: raise it when it improves
+    "minMsi": 85,
     "tmpDir": "build",
     "logs": {
         "text": "build/infection.log"
