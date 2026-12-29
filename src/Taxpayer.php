@@ -18,6 +18,7 @@ final readonly class Taxpayer
      * @param string $situation as SAT writes it: "Definitivo", "NO LOCALIZADOS", "FRACCION X"
      * @param DateTimeImmutable|null $since most recent publication of that situation (DOF first), or CSD revocation date
      * @param array<string, string> $row every column of the row, by its header
+     * @param list<Article69BPublication> $publications every date of the procedure, the oldest first. Only in 69-B and 69-B Bis
      */
     public function __construct(
         public string $rfc,
@@ -25,6 +26,7 @@ final readonly class Taxpayer
         public string $situation,
         public ?DateTimeImmutable $since,
         public array $row,
+        public array $publications = [],
     ) {
     }
 

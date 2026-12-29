@@ -40,6 +40,7 @@ final class SatReader implements ListReader
             $rfcColumn = (int) array_search('rfc', $names, true);
             $nameColumn = $this->findColumn($path, $names, 'nombre', 'razon social', 'contribuyente');
             $situationColumn = $this->findColumn($path, $names, 'situacion', 'supuesto', 'motivo');
+            $publicationColumns = $this->findPublicationColumns($names);
             $dateColumns = [];
 
             while (null !== ($row = $this->readRow($file))) {
@@ -57,6 +58,7 @@ final class SatReader implements ListReader
                     $situation,
                     $this->latestDate($row, $dateColumns[$situation]),
                     array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), '')),
+                    $this->publications($row, $publicationColumns),
                 );
             }
         } finally {
@@ -152,6 +154,45 @@ final class SatReader implements ListReader
         }
 
         throw new UnreadableListException("The file $path does not have a column with any of these names: " . implode(', ', $needles));
+    }
+
+    /**
+     * "Publicación página SAT presuntos", "Publicación DOF presuntos". The one of a situation that is not in the enum is only
+     * in Taxpayer::$row.
+     *
+     * @param list<string> $names
+     * @return array<int, array{Article69BSituation, PublicationMedium}>
+     */
+    private function findPublicationColumns(array $names): array
+    {
+        $columns = [];
+        foreach ($names as $index => $name) {
+            foreach (Article69BSituation::cases() as $situation) {
+                if (str_starts_with($name, 'publicacion') && str_contains($name, $this->normalize($situation->value))) {
+                    $columns[$index] = [$situation, str_contains($name, 'dof') ? PublicationMedium::Dof : PublicationMedium::SatPage];
+                }
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
+     * @param list<string> $row
+     * @param array<int, array{Article69BSituation, PublicationMedium}> $columns
+     * @return list<Article69BPublication>
+     */
+    private function publications(array $row, array $columns): array
+    {
+        $publications = [];
+        foreach ($columns as $index => [$situation, $medium]) {
+            foreach ($this->dates($row[$index] ?? '') as $date) {
+                $publications[] = new Article69BPublication($situation, $medium, $date);
+            }
+        }
+        usort($publications, static fn (Article69BPublication $a, Article69BPublication $b): int => $a->date <=> $b->date);
+
+        return $publications;
     }
 
     /**

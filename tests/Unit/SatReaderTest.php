@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit;
 
+use CumplimientoAbierto\ListasPublicasPld\Article69BPublication;
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\SatReader;
 use CumplimientoAbierto\ListasPublicasPld\Taxpayer;
@@ -67,6 +68,34 @@ final class SatReaderTest extends TestCase
         ], $dates);
     }
 
+    public function testPublicationsHaveEveryDateOfTheProcedure(): void
+    {
+        $taxpayers = $this->read('article-69b.csv');
+        $publications = array_map(static fn (Taxpayer $taxpayer): array => array_map(
+            static fn (Article69BPublication $publication): string => implode(' ', [
+                $publication->date->format('Y-m-d'),
+                $publication->medium->name,
+                $publication->situation->name,
+            ]),
+            $taxpayer->publications,
+        ), $taxpayers);
+
+        $this->assertSame([
+            ['2018-02-01 SatPage Presumed', '2018-02-15 Dof Presumed', '2018-08-01 SatPage Definitive', '2018-08-23 Dof Definitive'],
+            ['2025-12-01 SatPage Presumed', '2025-12-14 Dof Presumed'],
+            [
+                '2018-02-01 SatPage Presumed',
+                '2018-08-23 Dof Definitive',
+                '2021-04-21 SatPage FavorableRuling',
+                '2021-05-07 Dof FavorableRuling',
+                '2023-11-08 SatPage FavorableRuling',
+                '2024-02-23 Dof FavorableRuling',
+            ],
+            ['2020-01-05 SatPage FavorableRuling'],
+            [], // 31/02/2020 does not exist
+        ], $publications);
+    }
+
     /** Every way in which SAT writes the dates of 69-B */
     #[TestWith(['23/08/2018', '2018-08-23'])]
     #[TestWith(['01-12-2023 - 13/03/2023', '2023-12-01'])]
@@ -93,6 +122,7 @@ final class SatReaderTest extends TestCase
 
         $this->assertSame(['INV010203GH5', 'NO LOCALIZADOS', '2014-01-01'], [$company->rfc, $company->situation, $company->since?->format('Y-m-d')]);
         $this->assertSame(['JUAN FICTICIO ÑÁÑEZ', 'MÉXICO'], [$person->name, $person->row['ENTIDAD FEDERATIVA']]);
+        $this->assertSame([], $company->publications);
     }
 
     public function testReadRevokedSealsUsesRevocationDate(): void
