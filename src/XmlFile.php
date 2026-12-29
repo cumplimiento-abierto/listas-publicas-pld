@@ -89,12 +89,12 @@ final class XmlFile
         $values = [];
         foreach ($element->xpath($xpath) ?: [] as $node) {
             $value = self::text($node);
-            if ('' !== $value && ! in_array($value, $values, true)) {
-                $values[] = $value;
+            if ('' !== $value) {
+                $values[$value] = $value;
             }
         }
 
-        return $values;
+        return array_values($values);
     }
 
     /** Without the date if it does not exist, such as February 31st */
