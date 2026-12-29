@@ -38,6 +38,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['Walter PRUEBA', 'Gualter Prueba'])]
     #[TestWith(['Miguel PRUEBA INVENTADO', 'Migual Prueba Inventado'])] // still one letter
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventado'])] // one letter changed,
+    #[TestWith(['Juan LUNA PRUEBA', 'Juan Lupa Prueba'])] // in a word of four
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventad'])] // one less
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Prueba Inventadro'])] // and one more
     public function testSamePerson(string $listed, string $name): void
@@ -56,6 +57,7 @@ final class MatcherTest extends TestCase
     #[TestWith(['Juan PRUEBA', 'Juan Pruega'])] // one letter, but the name is too short
     #[TestWith(['Rosa DE LA PRUEBA', 'Rosi de la Prueba'])] // too short even with its particles
     #[TestWith(['Eva PRUEBA INVENTADO', 'Eda Prueba Inventado'])] // a letter of a short word
+    #[TestWith(['Juan RUZ PRUEBA', 'Juan Ruiz Prueba'])] // even if the other one is not short
     #[TestWith(['Juan PRUEBA INVENTADO SUPUESTO', 'Juan Prueba Inventaro Distinto'])] // one letter, and another surname
     #[TestWith(['PRUEBA', 'Juan Prueba'])]
     public function testAnotherPerson(string $listed, string $name): void
@@ -206,6 +208,13 @@ final class MatcherTest extends TestCase
         $matcher = new Matcher([new Subject('Otro Nombre Distinto', true, rfc: $rfc)]);
 
         $this->assertSame([], $matcher->match(new ListedParty('1', true, 'Juan PRUEBA INVENTADO', rfcs: [$rfc])));
+    }
+
+    public function testTheSameRfcOfTwoSubjectsIsAMatchOfBoth(): void
+    {
+        $subject = new Subject('Otra Persona', isIndividual: true, rfc: 'INV800101AB2');
+
+        $this->assertCount(2, (new Matcher([$subject, $subject]))->match(new Taxpayer('INV800101AB2', 'Prueba', 'FIRMES', null, [])));
     }
 
     public function testAnRfcWithTheTildeApartIsTheSame(): void
