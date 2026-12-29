@@ -62,7 +62,7 @@ final class OfacReaderTest extends TestCase
     {
         $party = (new OfacReader())->read($this->fileWith(<<<'XML'
             <sdnList><sdnEntry>
-              <uid>90008</uid><lastName>INVENTADA</lastName><sdnType>Entity</sdnType>
+              <uid>90008</uid><lastName>INVENTADA</lastName><sdnType>Entity</sdnType><remarks>(Linked To: FICTICIA)</remarks>
               <idList>
                 <id><idType>Tax ID No.</idType><idNumber>123-INV</idNumber><idCountry>Panama</idCountry></id>
                 <id><idType>Identification Number</idType><idNumber>INV 9</idNumber></id>
@@ -95,7 +95,7 @@ final class OfacReaderTest extends TestCase
             new IdentityDocument('Identification Number', 'INV 9'),
             new IdentityDocument('Invented New Document', '7'),
         ], $party->documents);
-        $this->assertSame(['INV010203GH5'], $party->rfcs);
+        $this->assertSame([['INV010203GH5'], '(Linked To: FICTICIA)'], [$party->rfcs, $party->remarks]);
         $this->assertEquals([
             new Address('Calle Inventada 1, Col. Ficticia', 'Culiacan', 'Sinaloa', '80000', 'Mexico'),
             new Address(country: 'Panama'),

@@ -85,6 +85,7 @@ final class OfacReader implements ListReader
                 documents: $documents,
                 addresses: $addresses,
                 weakAliases: $weakAliases,
+                remarks: XmlFile::text($entry->remarks),
             );
         }
 
