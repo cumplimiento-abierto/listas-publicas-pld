@@ -24,10 +24,9 @@ final class SatReader implements ListReader
     ];
 
     /**
-     * Rows whose RFC does not identify anybody are skipped: by court order SAT replaces some of them with
-     * "XXXXXXXXXXXX", and others have the one shared by all foreigners.
+     * Rows whose RFC does not identify anybody are skipped: see SkipReason.
      *
-     * @return Generator<int, Taxpayer>
+     * @return Generator<int, Taxpayer, mixed, array<string, int>>
      * @throws UnreadableListException
      */
     public function read(string $path): Generator
@@ -42,10 +41,15 @@ final class SatReader implements ListReader
             $situationColumn = $this->findColumn($path, $names, 'situacion', 'supuesto', 'motivo');
             $publicationColumns = $this->findPublicationColumns($names);
             $dateColumns = [];
+            $skipped = [];
 
             while (null !== ($row = $this->readRow($file))) {
                 $rfc = mb_strtoupper($row[$rfcColumn] ?? '');
-                if (1 !== preg_match(self::RFC_PATTERN, $rfc) || in_array($rfc, Taxpayer::SHARED_RFC, true)) {
+                $reason = $this->skipReason($rfc);
+                if (null !== $reason) {
+                    if ('' !== implode('', $row)) { // an empty line is not a record
+                        $skipped[$reason->value] = ($skipped[$reason->value] ?? 0) + 1;
+                    }
                     continue;
                 }
 
@@ -61,6 +65,8 @@ final class SatReader implements ListReader
                     $this->publications($row, $publicationColumns),
                 );
             }
+
+            return $skipped;
         } finally {
             fclose($file);
         }
@@ -135,6 +141,16 @@ final class SatReader implements ListReader
         }
 
         return array_map(trim(...), (array) preg_replace('/^\x{FEFF}|\s+/u', ' ', $row));
+    }
+
+    private function skipReason(string $rfc): ?SkipReason
+    {
+        return match (true) {
+            in_array($rfc, Taxpayer::SHARED_RFC, true) => SkipReason::SharedRfc,
+            1 === preg_match(self::RFC_PATTERN, $rfc) => null,
+            1 === preg_match('/^X+$/', $rfc) => SkipReason::HiddenRfc,
+            default => SkipReason::InvalidRfc,
+        };
     }
 
     /**

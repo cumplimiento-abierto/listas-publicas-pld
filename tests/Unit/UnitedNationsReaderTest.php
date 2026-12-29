@@ -35,6 +35,13 @@ final class UnitedNationsReaderTest extends TestCase
         ], iterator_to_array((new UnitedNationsReader())->read(self::filePath('un.xml')), false));
     }
 
+    public function testSkipsNobody(): void
+    {
+        $parties = (new UnitedNationsReader())->read(self::filePath('un.xml'));
+
+        $this->assertSame([2, []], [iterator_count($parties), $parties->getReturn()]);
+    }
+
     public function testUpdatedAt(): void
     {
         $this->assertSame('2026-12-27', (new UnitedNationsReader())->updatedAt(self::filePath('un.xml'))?->format('Y-m-d'));

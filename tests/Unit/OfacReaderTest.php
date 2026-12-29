@@ -36,6 +36,26 @@ final class OfacReaderTest extends TestCase
         ], iterator_to_array((new OfacReader())->read(self::filePath('ofac.xml')), false));
     }
 
+    public function testSaysHowManyWereSkipped(): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'ofac');
+        file_put_contents($path, <<<'XML'
+            <sdnList>
+              <sdnEntry><uid>90004</uid><lastName>BARCO INVENTADO</lastName><sdnType>Vessel</sdnType></sdnEntry>
+              <sdnEntry><uid>90005</uid><lastName>XA-INVENTADA</lastName><sdnType>Aircraft</sdnType></sdnEntry>
+              <sdnEntry><uid>90006</uid><lastName>SIN TIPO</lastName></sdnEntry>
+              <sdnEntry><uid>90007</uid><lastName>INVENTADA</lastName><sdnType>Entity</sdnType></sdnEntry>
+            </sdnList>
+            XML);
+
+        try {
+            $parties = (new OfacReader())->read($path);
+            $this->assertSame([1, ['barco-o-aeronave' => 2, 'tipo-desconocido' => 1]], [iterator_count($parties), $parties->getReturn()]);
+        } finally {
+            unlink($path);
+        }
+    }
+
     public function testUpdatedAt(): void
     {
         $this->assertSame('2026-12-18', (new OfacReader())->updatedAt(self::filePath('ofac.xml'))?->format('Y-m-d'));

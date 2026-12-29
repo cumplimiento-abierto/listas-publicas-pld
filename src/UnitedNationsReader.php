@@ -15,7 +15,7 @@ use SimpleXMLElement;
 final class UnitedNationsReader implements ListReader
 {
     /**
-     * @return Generator<int, ListedParty>
+     * @return Generator<int, ListedParty, mixed, array<string, int>>
      * @throws UnreadableListException
      */
     public function read(string $path): Generator
@@ -31,6 +31,8 @@ final class UnitedNationsReader implements ListReader
                 programs: XmlFile::values($entry, 'UN_LIST_TYPE'),
             );
         }
+
+        return [];
     }
 
     /** The UN generates the file every night: it says when it was generated, not when the list changed. */

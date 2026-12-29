@@ -14,16 +14,19 @@ use Generator;
 final class OfacReader implements ListReader
 {
     /**
-     * Only people and companies: ships and aircraft are skipped.
+     * Only people and companies: see SkipReason.
      *
-     * @return Generator<int, ListedParty>
+     * @return Generator<int, ListedParty, mixed, array<string, int>>
      * @throws UnreadableListException
      */
     public function read(string $path): Generator
     {
+        $skipped = [];
         foreach (XmlFile::elements($path, 'sdnEntry') as $entry) {
             $type = (string) $entry->sdnType;
             if ('Individual' !== $type && 'Entity' !== $type) {
+                $reason = 'Vessel' === $type || 'Aircraft' === $type ? SkipReason::VesselOrAircraft : SkipReason::UnknownType;
+                $skipped[$reason->value] = ($skipped[$reason->value] ?? 0) + 1;
                 continue;
             }
 
@@ -52,6 +55,8 @@ final class OfacReader implements ListReader
                 programs: XmlFile::values($entry, './/*[local-name()="program"]'),
             );
         }
+
+        return $skipped;
     }
 
     public function updatedAt(string $path): ?DateTimeImmutable

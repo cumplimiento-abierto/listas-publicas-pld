@@ -125,6 +125,36 @@ final class SatReaderTest extends TestCase
         $this->assertSame([], $company->publications);
     }
 
+    /** @param array<string, int> $expected */
+    #[TestWith(['article-69b.csv', 5, ['rfc-oculto' => 1]])]
+    #[TestWith(['not-located.csv', 2, ['rfc-generico' => 1]])]
+    #[TestWith(['revoked-seals.csv', 1, []])]
+    public function testSaysHowManyRowsWereSkipped(string $file, int $read, array $expected): void
+    {
+        $taxpayers = (new SatReader())->read(self::filePath($file));
+
+        $this->assertSame([$read, $expected], [iterator_count($taxpayers), $taxpayers->getReturn()]);
+    }
+
+    public function testSaysWhyEachRowWasSkipped(): void
+    {
+        $taxpayers = (new SatReader())->read($this->fileWith(<<<'CSV'
+            RFC,NOMBRE,SUPUESTO
+            XXXXXXXXXXXXX,XXXXXXXXXXXXX,FIRMES
+            XAXX010101000,PÚBLICO EN GENERAL,FIRMES
+            XEXX010101000,EXTRANJERO INVENTADO,FIRMES
+            XAXX01101000,MAL ESCRITO,FIRMES
+            FINJ800101,SIN HOMOCLAVE,FIRMES
+            ,SIN RFC,FIRMES
+            INV010203GH5,INVENTADA,FIRMES
+            ,,
+
+            CSV));
+
+        $this->assertSame(['INV010203GH5'], array_column(iterator_to_array($taxpayers, false), 'rfc'));
+        $this->assertSame(['rfc-oculto' => 1, 'rfc-generico' => 2, 'rfc-invalido' => 3], $taxpayers->getReturn());
+    }
+
     public function testReadRevokedSealsUsesRevocationDate(): void
     {
         [$taxpayer] = $this->read('revoked-seals.csv');
