@@ -70,7 +70,12 @@ sin perder los reintentos:
 use CumplimientoAbierto\ListasPublicasPld\RetryHandler;
 use GuzzleHttp\Client;
 
-$client = new Client(['handler' => RetryHandler::create(), 'timeout' => 900, 'proxy' => 'http://proxy.example:8080']);
+$client = new Client([
+    'handler' => RetryHandler::create(),
+    'timeout' => 900,
+    'allow_redirects' => ['protocols' => ['https']],
+    'proxy' => 'http://proxy.example:8080',
+]);
 $downloader = new ListDownloader($client);
 ```
 
@@ -95,14 +100,18 @@ Guarda lo que devolvió la descarga y pásalo la siguiente vez. Si la fuente tie
 vuelve a bajar:
 
 ```php
-$saved = is_file('listas/onu.dat') ? file_get_contents('listas/onu.dat') : '';
-$previous = unserialize($saved, ['allowed_classes' => [DownloadedList::class, PublishedList::class, DateTimeImmutable::class]]) ?: null;
+$saved = is_file('listas/onu.dat') ? file_get_contents('listas/onu.dat') : ''; // si se cortó, la lista se baja completa
+$previous = @unserialize($saved, ['allowed_classes' => [DownloadedList::class, PublishedList::class, DateTimeImmutable::class]]) ?: null;
 $list = (new ListDownloader())->download(PublishedList::UnitedNations, 'listas/onu.xml', previous: $previous);
 file_put_contents('listas/onu.dat', serialize($list));
 ```
 
-`downloadAll()` recibe en `previous` su propio resultado anterior. Para guardarlo, quita antes las que fallaron:
-`array_filter($results, fn ($result) => $result instanceof DownloadedList)`.
+`downloadAll()` recibe en `previous` su propio resultado anterior, o `[]` la primera vez. Guarda sólo las que llegaron, y conserva
+lo anterior de las demás:
+
+```php
+$previous = array_filter($results, fn ($result) => $result instanceof DownloadedList) + $previous;
+```
 
 ### Si una lista llega mucho más corta
 
@@ -273,8 +282,9 @@ $links = (new SatPublicationPage())->links();
 $results = (new ListDownloader())->downloadAll(PublishedList::cases(), 'listas', $links);
 ```
 
-**Si una lista del SAT no está en `$links`**, la página ya no la enlaza y se usa la dirección conocida, que puede tener datos
-viejos: revísala. Si no enlaza ninguna, `links()` lanza una excepción.
+**Si una lista del SAT no está en `$links`**, la página ya no la enlaza o le cambió el nombre al archivo, y se usa la dirección
+conocida, que puede tener datos viejos. Búscala en la página y agrégala: `$links[PublishedList::NotLocated->value] = 'https://...'`.
+Si no enlaza ninguna, `links()` lanza una excepción.
 
 También la lanza, con la dirección, si una lista sólo está enlazada sin `https` o fuera de los dominios conocidos.
 Comprueba que sea del SAT y agrega el dominio: `new SatPublicationPage(hosts: [...SatPublicationPage::HOSTS, 'nuevo.example'])`.
@@ -292,7 +302,7 @@ Todas las excepciones extienden de `ListException`, y en todas tu copia anterior
 - `DownloadException`: no se pudo descargar. Si dice `cURL error 60`, tu almacén de certificados es viejo: actualiza el
   `cacert.pem` de PHP. OFAC necesita uno de 2024 o posterior. **No apagues la verificación.**
 - `UnreadableListException`: el archivo no es una lista de esa fuente, está cortado o dañado, o le falta una columna. No se nota si
-  un CSV del SAT se cortó justo en su última columna, ni si la fuente publicó otra de sus listas en esa dirección.
+  un CSV del SAT se cortó en su última columna o entre dos renglones, ni si la fuente publicó otra de sus listas en esa dirección.
 - `ShrunkenListException`: la lista trae muchos menos registros que tu copia. Alguien tiene que revisar la fuente.
 
 ## Compatibilidad
