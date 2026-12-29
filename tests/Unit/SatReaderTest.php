@@ -199,7 +199,7 @@ final class SatReaderTest extends TestCase
 
     /** Every row of the real lists has the columns of the header */
     #[TestWith(['INV010203GH5,INVENTADA,FIR'])] // cut
-    #[TestWith(["INV010203GH5,\"INVENTADA,FIRMES,01/01/2014\nFIC010203AB1,\"FICTICIA, S.C.\",FIRMES,01/01/2014\n"])] // a loose quote joins two rows
+    #[TestWith(["INV010203GH5,INVENTADA, S.A.,FIRMES,01/01/2014\n"])] // a comma without quotes
     public function testFailsWithADamagedRowInsteadOfLosingTaxpayers(string $rows): void
     {
         $taxpayers = (new SatReader())->read($this->fileWith("RFC,NOMBRE,SUPUESTO,FECHA\nDAT010203CD3,DATOS,FIRMES,01/01/2014\n\n$rows"));
@@ -208,6 +208,26 @@ final class SatReaderTest extends TestCase
         $this->expectException(UnreadableListException::class);
         $this->expectExceptionMessage('row 2 ');
         $taxpayers->next();
+    }
+
+    /** In the last two the columns are the same as in the header: it would look like a shorter list */
+    #[TestWith(["INV010203GH5,\"INVENTADA,FIRMES\nFIC010203AB1,\"FICTICIA, S.C.\",FIRMES\n"])] // until the next quote
+    #[TestWith(["INV010203GH5,INVENTADA,\"FIRMES\nFIC010203AB1,FICTICIA,FIRMES\nIMA010203EF4,IMAGINARIA,FIRMES\n"])] // until the end
+    #[TestWith(["INV010203GH5,\"INVENTADA SA,FIRMES\nÑIC010203AB1,FICTICIA,FIRMES\nIMA010203EF4,\"\"\"IMAGINARIA\"\" SA\",FIRMES\n"])] // until another name
+    public function testFailsWithALooseQuoteThatHidesOtherRows(string $rows): void
+    {
+        $taxpayers = (new SatReader())->read($this->fileWith("RFC,NOMBRE,SUPUESTO\n$rows"));
+
+        $this->expectException(UnreadableListException::class);
+        $this->expectExceptionMessage('hides other rows');
+        $taxpayers->current();
+    }
+
+    public function testACellCanHaveMoreThanOneLine(): void
+    {
+        $taxpayers = (new SatReader())->read($this->fileWith("RFC,NOMBRE,SUPUESTO\nINV010203GH5,\"INVENTADA,\nS.A. DE C.V.\",FIRMES\n"));
+
+        $this->assertSame('INVENTADA, S.A. DE C.V.', $taxpayers->current()->name);
     }
 
     #[TestWith(['error-page.html'])]

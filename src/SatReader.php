@@ -15,6 +15,8 @@ final class SatReader implements ListReader
 {
     private const RFC_PATTERN = '/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u';
 
+    private const RFC_OF_ANOTHER_ROW = '/[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}"?,/iu';
+
     /** The header is the first row, or the third one after two lines of legends */
     private const HEADER_MAX_ROW = 10;
 
@@ -45,7 +47,7 @@ final class SatReader implements ListReader
             $skipped = [];
             $number = 0;
 
-            while (null !== ($row = $this->readRow($file))) {
+            while (null !== ($row = $this->readRow($file, $path))) {
                 if ('' === implode('', $row)) { // an empty line is not a record
                     continue;
                 }
@@ -86,7 +88,7 @@ final class SatReader implements ListReader
     public function updatedAt(string $path): ?DateTimeImmutable
     {
         $file = $this->open($path);
-        $legend = $this->readRow($file)[0] ?? '';
+        $legend = $this->readRow($file, $path)[0] ?? '';
         fclose($file);
 
         if (1 !== preg_match('/actualizada al (\d{1,2}) de ([a-z]+) de (\d{4})/i', $legend, $match)) {
@@ -123,7 +125,7 @@ final class SatReader implements ListReader
      */
     private function readHeader($file, string $path): array
     {
-        for ($i = 0; $i < self::HEADER_MAX_ROW && null !== ($row = $this->readRow($file)); $i++) {
+        for ($i = 0; $i < self::HEADER_MAX_ROW && null !== ($row = $this->readRow($file, $path)); $i++) {
             if ([] !== $row && in_array('rfc', array_map($this->normalize(...), $row), true)) {
                 return $row;
             }
@@ -135,8 +137,9 @@ final class SatReader implements ListReader
     /**
      * @param resource $file
      * @return list<string>|null
+     * @throws UnreadableListException
      */
-    private function readRow($file): ?array
+    private function readRow($file, string $path): ?array
     {
         $row = fgetcsv($file, null, ',', '"', '');
         if (false === $row) {
@@ -146,6 +149,13 @@ final class SatReader implements ListReader
         $row = array_map(strval(...), $row);
         if (! mb_check_encoding($row, 'UTF-8')) {
             $row = mb_convert_encoding($row, 'UTF-8', 'Windows-1252');
+        }
+
+        // some cells have more than one line, but not with another taxpayer: a quote that was not closed took the next rows
+        foreach ($row as $cell) {
+            if (1 === preg_match(self::RFC_OF_ANOTHER_ROW, (string) strstr($cell, "\n"))) {
+                throw new UnreadableListException("The file $path is damaged: a quote that is not closed hides other rows");
+            }
         }
 
         return array_map(trim(...), (array) preg_replace('/^\x{FEFF}|\s+/u', ' ', $row));
