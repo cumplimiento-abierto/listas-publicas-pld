@@ -7,6 +7,7 @@ namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit;
 use CumplimientoAbierto\ListasPublicasPld\ListedParty;
 use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
 use CumplimientoAbierto\ListasPublicasPld\UnitedNationsReader;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class UnitedNationsReaderTest extends TestCase
 {
@@ -36,5 +37,19 @@ final class UnitedNationsReaderTest extends TestCase
     public function testUpdatedAt(): void
     {
         $this->assertSame('2026-12-27', (new UnitedNationsReader())->updatedAt(self::filePath('un.xml'))?->format('Y-m-d'));
+    }
+
+    #[TestWith(['<CONSOLIDATED_LIST/>'])]
+    #[TestWith(['<CONSOLIDATED_LIST dateGenerated="2026-02-31T00:00:07.723Z"/>'])]
+    public function testUpdatedAtWithoutADate(string $xml): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'un');
+        file_put_contents($path, $xml);
+
+        try {
+            $this->assertNull((new UnitedNationsReader())->updatedAt($path));
+        } finally {
+            unlink($path);
+        }
     }
 }

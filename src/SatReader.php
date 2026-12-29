@@ -38,8 +38,8 @@ final class SatReader implements ListReader
             $header = $this->readHeader($file, $path);
             $names = array_map($this->normalize(...), $header);
             $rfcColumn = (int) array_search('rfc', $names, true);
-            $nameColumn = $this->findColumn($names, 'nombre', 'razon social');
-            $situationColumn = $this->findColumn($names, 'situacion', 'supuesto');
+            $nameColumn = $this->findColumn($path, $names, 'nombre', 'razon social', 'contribuyente');
+            $situationColumn = $this->findColumn($path, $names, 'situacion', 'supuesto', 'motivo');
             $dateColumns = [];
 
             while (null !== ($row = $this->readRow($file))) {
@@ -135,18 +135,23 @@ final class SatReader implements ListReader
         return array_map(trim(...), (array) preg_replace('/^\x{FEFF}|\s+/u', ' ', $row));
     }
 
-    /** @param list<string> $names */
-    private function findColumn(array $names, string ...$needles): int
+    /**
+     * Every list of the SAT has these columns: without one, the data would be empty and nobody would notice.
+     *
+     * @param list<string> $names
+     * @throws UnreadableListException
+     */
+    private function findColumn(string $path, array $names, string ...$needles): int
     {
-        foreach ($names as $index => $name) {
-            foreach ($needles as $needle) {
+        foreach ($needles as $needle) {
+            foreach ($names as $index => $name) {
                 if (str_contains($name, $needle)) {
                     return $index;
                 }
             }
         }
 
-        return -1;
+        throw new UnreadableListException("The file $path does not have a column with any of these names: " . implode(', ', $needles));
     }
 
     /**

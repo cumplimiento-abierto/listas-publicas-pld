@@ -8,6 +8,7 @@ use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\ListedParty;
 use CumplimientoAbierto\ListasPublicasPld\OfacReader;
 use CumplimientoAbierto\ListasPublicasPld\Tests\TestCase;
+use PHPUnit\Framework\Attributes\TestWith;
 
 final class OfacReaderTest extends TestCase
 {
@@ -38,6 +39,21 @@ final class OfacReaderTest extends TestCase
     public function testUpdatedAt(): void
     {
         $this->assertSame('2026-12-18', (new OfacReader())->updatedAt(self::filePath('ofac.xml'))?->format('Y-m-d'));
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['<publshInformation><Publish_Date/></publshInformation>'])]
+    #[TestWith(['<publshInformation><Publish_Date>02/31/2026</Publish_Date></publshInformation>'])]
+    public function testUpdatedAtWithoutADate(string $information): void
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'ofac');
+        file_put_contents($path, "<sdnList>$information</sdnList>");
+
+        try {
+            $this->assertNull((new OfacReader())->updatedAt($path));
+        } finally {
+            unlink($path);
+        }
     }
 
     public function testFailsWithACutFileInsteadOfLosingPeople(): void

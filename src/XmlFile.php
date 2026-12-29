@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CumplimientoAbierto\ListasPublicasPld;
 
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
+use DateTimeImmutable;
 use DOMDocument;
 use Generator;
 use SimpleXMLElement;
@@ -64,6 +65,14 @@ final class XmlFile
         }
 
         return $values;
+    }
+
+    /** Without the date if it does not exist, such as February 31st */
+    public static function date(string $format, SimpleXMLElement|string|null $text): ?DateTimeImmutable
+    {
+        $date = DateTimeImmutable::createFromFormat("!$format", self::text($text));
+
+        return false === $date || false !== DateTimeImmutable::getLastErrors() ? null : $date;
     }
 
     public static function text(SimpleXMLElement|string|null ...$parts): string

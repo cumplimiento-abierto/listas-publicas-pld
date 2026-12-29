@@ -12,10 +12,27 @@ use PHPUnit\Framework\Attributes\TestWith;
 
 final class SatReaderTest extends TestCase
 {
+    private ?string $temporary = null;
+
+    protected function tearDown(): void
+    {
+        if (null !== $this->temporary) {
+            unlink($this->temporary);
+        }
+    }
+
     /** @return list<Taxpayer> */
     private function read(string $file): array
     {
         return iterator_to_array((new SatReader())->read(self::filePath($file)), false);
+    }
+
+    private function fileWith(string $contents): string
+    {
+        $this->temporary = (string) tempnam(sys_get_temp_dir(), 'sat');
+        file_put_contents($this->temporary, $contents);
+
+        return $this->temporary;
     }
 
     public function testReadArticle69B(): void
@@ -72,6 +89,34 @@ final class SatReaderTest extends TestCase
     public function testUpdatedAt(string $file, ?string $expected): void
     {
         $this->assertSame($expected, (new SatReader())->updatedAt(self::filePath($file))?->format('Y-m-d'));
+    }
+
+    #[TestWith(['31 de febrero de 2026'])]
+    #[TestWith(['30 de brumario de 2026'])]
+    public function testUpdatedAtIgnoresAnImpossibleDate(string $date): void
+    {
+        $this->assertNull((new SatReader())->updatedAt($this->fileWith("Información actualizada al $date\nRFC,NOMBRE,SITUACION\n")));
+    }
+
+    /** The lists of 2007 to 2015 do not say "nombre" nor "supuesto" */
+    public function testReadTheHeaderOfTheOldestLists(): void
+    {
+        $path = $this->fileWith("Año,RFC,Contribuyente,Importe,Motivo\n2010,INV010203GH5,INVENTADA SA DE CV,1,Artículo inventado\n");
+
+        $taxpayer = (new SatReader())->read($path)->current();
+
+        $this->assertSame(['INVENTADA SA DE CV', 'Artículo inventado'], [$taxpayer->name, $taxpayer->situation]);
+    }
+
+    #[TestWith(['RFC,SUPUESTO', 'nombre'])]
+    #[TestWith(['RFC,RAZON SOCIAL', 'situacion'])]
+    public function testFailsWithoutAColumnInsteadOfLeavingItEmpty(string $header, string $missing): void
+    {
+        $path = $this->fileWith("$header\nINV010203GH5,INVENTADA\n");
+
+        $this->expectException(UnreadableListException::class);
+        $this->expectExceptionMessage($missing);
+        (new SatReader())->read($path)->current();
     }
 
     #[TestWith(['error-page.html'])]

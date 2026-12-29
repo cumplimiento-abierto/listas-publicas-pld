@@ -37,7 +37,7 @@ final class UnitedNationsReader implements ListReader
     public function updatedAt(string $path): ?DateTimeImmutable
     {
         foreach (XmlFile::elements($path, 'CONSOLIDATED_LIST') as $list) {
-            return DateTimeImmutable::createFromFormat('!Y-m-d', substr((string) $list['dateGenerated'], 0, 10)) ?: null;
+            return XmlFile::date('Y-m-d', substr((string) $list['dateGenerated'], 0, 10));
         }
 
         return null;

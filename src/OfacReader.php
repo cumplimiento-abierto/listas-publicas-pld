@@ -57,7 +57,7 @@ final class OfacReader implements ListReader
     public function updatedAt(string $path): ?DateTimeImmutable
     {
         foreach (XmlFile::elements($path, 'publshInformation') as $information) { // OFAC writes it like this
-            return DateTimeImmutable::createFromFormat('!m/d/Y', (string) $information->Publish_Date) ?: null;
+            return XmlFile::date('m/d/Y', $information->Publish_Date);
         }
 
         return null;
