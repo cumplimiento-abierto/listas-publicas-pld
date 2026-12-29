@@ -217,6 +217,13 @@ final class MatcherTest extends TestCase
         $this->assertCount(2, (new Matcher([$subject, $subject]))->match(new Taxpayer('INV800101AB2', 'Prueba', 'FIRMES', null, [])));
     }
 
+    public function testAnRfcWithASpaceThatIsNotUtf8IsTheSame(): void
+    {
+        $matcher = new Matcher([new Subject('Otra Persona', isIndividual: true, rfc: "INV800101AB2\xA0")]);
+
+        $this->assertCount(1, $matcher->match(new Taxpayer('INV800101AB2', 'Prueba', 'FIRMES', null, [])));
+    }
+
     public function testAnRfcWithTheTildeApartIsTheSame(): void
     {
         $matcher = new Matcher([new Subject('Otra Persona', isIndividual: true, rfc: "N\u{303}AN\u{303}A800101AB2")]);

@@ -16,10 +16,10 @@ final class MexicanId
     /** Of a person. The character 17 of the CURP is a digit for those born before 2000 and a letter for the others */
     private const PATTERN = '/^[A-ZÑ&]{4}(\d{2})(\d{2})(\d{2})(?:[A-Z0-9]{3}|[HMX][A-Z]{5}([A-Z0-9])\d)?$/u';
 
-    /** The Ñ copied from a PDF or from macOS can come as an N and a tilde */
+    /** The Ñ copied from a PDF or from macOS can come as an N and a tilde. What is not UTF-8 cannot be normalized, only removed */
     public static function normalize(string $id): string
     {
-        return (string) preg_replace('/[^A-ZÑ&0-9]/u', '', mb_strtoupper((string) Normalizer::normalize($id)));
+        return (string) preg_replace('/[^A-ZÑ&0-9]/u', '', mb_strtoupper(Normalizer::normalize($id) ?: $id));
     }
 
     /** @return list<int> the years its owner could have been born in */
