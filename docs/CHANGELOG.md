@@ -22,6 +22,8 @@ Cambios que pueden romper tu código:
 - `PublishedList` tiene seis casos nuevos: revisa tus `match` sin `default`.
 - `MatchReason::Name` ya no existe: ahora es `SameWords`, `PartOfName` u `OneLetter`.
 - `isAnotherAge` ahora también puede ser verdadero cuando sólo diste el RFC o la CURP.
+- Una palabra repetida en el nombre de una persona cuenta dos veces: "Juan García García" ya no coincide con "Juan Antonio
+  García".
 - Si coinciden varios nombres del mismo registro, `listedName` es el más fuerte, no el primero.
 - El constructor de `DownloadedList` pide `hash`, `changed` y `etag`, y el de `PartyMatch` recibe el registro (`$party`) como
   segundo argumento.
@@ -55,7 +57,6 @@ Nuevo en la comparación:
 - Las listas del SAT también se pueden comparar, por RFC.
 - `PartyMatch` dice por qué coincidió (`reason`), qué tan fuerte es (`strength`) y con qué registro (`party`).
 - El año de nacimiento sale del RFC o de la CURP cuando no se da: 0.6 falsas alarmas por cada 1,000 en lugar de 6.8.
-- Un apellido repetido cuenta dos veces: "Juan García García" ya no coincide con "Juan Antonio García".
 - Encuentra abreviaturas ("Ma.", "Fco.", "Hdez."), otra ortografía ("Iolanda", "Giyermo", "Gualter") y empresas en plural.
 
 Correcciones:

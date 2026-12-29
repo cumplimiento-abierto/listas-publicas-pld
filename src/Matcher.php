@@ -11,7 +11,7 @@ namespace CumplimientoAbierto\ListasPublicasPld;
  * - People: all the words of the shortest name are in the other one, at least two, in any order. A repeated one counts
  *   twice. If the shortest one has three or more, one of them can have a single different letter, if it has four or more.
  * - Companies: all the words of the shortest name are in the other one, at least two and one of them not generic; or both
- *   have the same words, in singular or plural.
+ *   have the same words, in singular or plural. A repeated one counts once.
  *
  * Accents, particles, abbreviations ("Ma."), kinds of company and letters that sound the same do not count.
  */

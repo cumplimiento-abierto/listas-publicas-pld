@@ -166,7 +166,7 @@ El mismo RFC o la misma CURP siempre coinciden. Por nombre:
   García") cuenta dos veces. Si el más corto tiene tres o más, una de ellas puede tener una sola letra distinta, si es de cuatro
   letras o más.
 - **Empresas:** todas las palabras del nombre más corto están en el otro, mínimo dos y una que no sea genérica ("Grupo",
-  "Comercializadora"); o las dos tienen las mismas palabras, en singular o en plural.
+  "Comercializadora"); o las dos tienen las mismas palabras, en singular o en plural. Una repetida cuenta una vez.
 - No cuentan los acentos, las partículas ("de la"), el tipo de sociedad ("S.A. de C.V."), las letras que suenan igual, las
   abreviaturas ("Ma.", "Fco.", "Hdez.") ni la ortografía de un mismo nombre ("Yolanda" e "Iolanda", "Guillermo" y "Giyermo").
 - `isAnotherAge` avisa que se llama igual pero nació en otro año, con uno de margen. Si no das el año, sale de la CURP o del
