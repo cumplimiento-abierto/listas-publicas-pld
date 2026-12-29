@@ -154,7 +154,7 @@ De OFAC no se leen los barcos y aeronaves, ni los datos que no son documentos (c
 El mismo RFC o la misma CURP siempre coinciden. Por nombre:
 
 - **Personas:** todas las palabras del nombre más corto están en el otro, en cualquier orden y mínimo dos. Si el más corto tiene
-  tres o más, una de ellas puede tener una sola letra distinta.
+  tres o más, una de ellas puede tener una sola letra distinta, si es de cuatro letras o más.
 - **Empresas:** todas las palabras del nombre más corto están en el otro, mínimo dos y una que no sea genérica ("Grupo",
   "Comercializadora"); o las dos tienen las mismas palabras, en singular o en plural.
 - No cuentan los acentos, las partículas ("de la"), el tipo de sociedad ("S.A. de C.V."), las letras que suenan igual, las
@@ -291,8 +291,8 @@ Todas las excepciones extienden de `ListException`, y en todas tu copia anterior
 
 - `DownloadException`: no se pudo descargar. Si dice `cURL error 60`, tu almacén de certificados es viejo: actualiza el
   `cacert.pem` de PHP. OFAC necesita uno de 2024 o posterior. **No apagues la verificación.**
-- `UnreadableListException`: el archivo no es esa lista, está cortado o dañado, o le falta una columna. Un CSV del SAT cortado
-  justo en su última columna no se nota.
+- `UnreadableListException`: el archivo no es una lista de esa fuente, está cortado o dañado, o le falta una columna. No se nota si
+  un CSV del SAT se cortó justo en su última columna, ni si la fuente publicó otra de sus listas en esa dirección.
 - `ShrunkenListException`: la lista trae muchos menos registros que tu copia. Alguien tiene que revisar la fuente.
 
 ## Compatibilidad

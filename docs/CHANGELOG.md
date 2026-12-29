@@ -25,6 +25,8 @@ Cambios que pueden romper tu código:
 - Si coinciden varios nombres del mismo registro, `listedName` es el más fuerte, no el primero.
 - El constructor de `DownloadedList` pide `hash`, `changed` y `etag`, y el de `PartyMatch` recibe el registro (`$party`) como
   segundo argumento.
+- `ListDownloader` llama a `requestAsync()` de tu cliente HTTP, ya no a `request()`: revisa tus dobles de prueba. Con `MockHandler`
+  no cambia nada.
 - Si implementas `ListReader`, `read()` debe terminar con `return []` o con la cuenta de los omitidos.
 
 Nuevo en la descarga:
@@ -57,6 +59,7 @@ Nuevo en la comparación:
 Correcciones:
 
 - `Taxpayer::$since` daba una fecha anterior cuando el SAT la escribe con guiones: tres procedimientos del 69-B actual.
+- `Taxpayer::$since` ya entiende las fechas que Excel guardó como número: antes daba `null`.
 - Pedir la fecha de la lista de la ONU la cargaba completa en memoria (36 MB). Ahora usa menos de 100 KB.
 - Encuentra un RFC con Ñ aunque venga escrita como una N y una tilde aparte, como al copiarla de un PDF.
 - Dos procesos pueden descargar al mismo destino sin estorbarse. En Windows, además, espera si otro proceso está leyendo la copia.
