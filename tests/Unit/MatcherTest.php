@@ -48,6 +48,7 @@ final class MatcherTest extends TestCase
 
     #[TestWith(['Marta PRUEBA INVENTADO', 'Ma. Prueba Inventado'])]
     #[TestWith(['Muhammad PRUEBA', 'Mohamed Prueba'])] // together they mistake too many people for somebody else
+    #[TestWith(['Juan GONZALEZ', 'Juan Gzz.'])] // it could also be Garza
     #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Supuesto'])] // only one word
     #[TestWith(['Juan PRUEBA INVENTADO', 'Pedro Prueba Inventado'])] // another first name
     #[TestWith(['Juan PRUEBA INVENTADO', 'Juan Pruega Inventaro'])] // two words changed

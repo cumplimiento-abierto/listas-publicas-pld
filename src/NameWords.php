@@ -18,7 +18,7 @@ final class NameWords
     /** Common in Mexican documents. "Ma" is also a Chinese surname, but there are many more people called María */
     private const ABBREVIATIONS = [
         'MA' => 'MARIA', 'FCO' => 'FRANCISCO', 'FRCO' => 'FRANCISCO', 'GPE' => 'GUADALUPE',
-        'HDEZ' => 'HERNANDEZ', 'HDZ' => 'HERNANDEZ', 'GLEZ' => 'GONZALEZ', 'GZZ' => 'GONZALEZ', 'RDZ' => 'RODRIGUEZ',
+        'HDEZ' => 'HERNANDEZ', 'HDZ' => 'HERNANDEZ', 'GLEZ' => 'GONZALEZ', 'RDZ' => 'RODRIGUEZ',
         'MTZ' => 'MARTINEZ', 'GTZ' => 'GUTIERREZ', 'LPZ' => 'LOPEZ',
     ];
 
