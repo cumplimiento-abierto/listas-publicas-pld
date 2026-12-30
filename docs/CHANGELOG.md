@@ -2,6 +2,10 @@
 
 Usamos [Versionado Semántico 2.0.0](SEMVER.md).
 
+## Cambios sin publicar
+
+- Se instala desde Packagist: ya puedes quitar `repositories` de tu `composer.json`.
+
 ## Versión 0.2.0
 
 Cambios que pueden romper tu código:

@@ -38,16 +38,6 @@ No incluye la Lista de Personas Bloqueadas de la UIF, porque no es pública.
 
 ## Instalación
 
-Agrega el repositorio a tu `composer.json`:
-
-```json
-{
-    "repositories": [
-        {"type": "vcs", "url": "https://github.com/cumplimiento-abierto/listas-publicas-pld"}
-    ]
-}
-```
-
 ```shell
 composer require cumplimiento-abierto/listas-publicas-pld
 ```
