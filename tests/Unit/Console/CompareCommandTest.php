@@ -153,6 +153,19 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame(2, $this->compare("\"Nombre\ncompleto\",\"Fecha de\nnacimiento\",Teléfono\nJuan Prueba Inventado,31/07/1965,\n"));
     }
 
+    public function testAQuoteInOneLineIsOnlyAQuote(): void
+    {
+        $this->assertSame(0, $this->compare("nombre,nota\nNadie Conocido Inventado,Pantalla de 5\"\n"));
+        $this->assertStringNotContainsString('comilla', $this->display);
+    }
+
+    public function testTheMarkOfExcelIsNotPartOfTheHeader(): void
+    {
+        $this->compare("\u{FEFF}rfc,nombre\nPUIJ650731AB1,\n");
+
+        $this->assertSame('rfc', $this->savedRows()[0][0]);
+    }
+
     public function testACellCanHaveManyLines(): void
     {
         $this->assertSame(2, $this->compare("rfc,nombre,tel,domicilio\nFIC010203AB1,Ficticia,,\"Calle Inventada 1\nCol. Centro, CDMX\"\n"));

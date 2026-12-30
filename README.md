@@ -80,11 +80,11 @@ pregunta. Cuando no hay nada que guardar, el anterior se queda como estaba.
 Para programarlo, usa la ruta completa en `--carpeta` y agrega `--no-interaction` y `--reemplazar`: sin éste, si el archivo ya
 existe, no compara nada y sale con 1. El código de salida es:
 
-| Código | `buscar` y `comparar`                                                               | `descargar`                                 |
-|--------|-------------------------------------------------------------------------------------|---------------------------------------------|
-| 0      | Sin coincidencias. A quien no trae RFC no se le buscó en las del SAT                | Todas se descargaron, o no habían cambiado  |
-| 1      | Algo falló o quedó sin comparar. **Puede haber coincidencias:** lee el mensaje       | Alguna falló: queda tu copia anterior       |
-| 2      | Hay coincidencias por revisar, aunque algo más haya fallado                         | -                                           |
+| Código | `buscar` y `comparar`                                                               | `descargar`                                |
+|--------|-------------------------------------------------------------------------------------|--------------------------------------------|
+| 0      | Sin coincidencias. A quien no trae RFC no se le buscó en las del SAT                | Todas se descargaron, o no habían cambiado |
+| 1      | Algo falló o quedó sin comparar. **Puede haber coincidencias:** lee el mensaje      | Alguna falló: queda tu copia anterior      |
+| 2      | Hay coincidencias por revisar, aunque algo más haya fallado                         | -                                          |
 
 ## Descargar
 
