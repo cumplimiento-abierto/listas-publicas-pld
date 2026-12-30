@@ -1,3 +1,5 @@
-/tools/
+/tools/*
+!/tools/install.php
+!/tools/tools.json
 /vendor/
 /composer.lock

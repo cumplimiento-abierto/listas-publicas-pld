@@ -1,5 +1,5 @@
 # Auto detect text files and perform LF normalization
-* text=auto
+* text=auto eol=lf
 
 # The SAT writes these files in Windows-1252 and with CRLF: keep them as they are
 /tests/_files/*.csv         -text
@@ -11,12 +11,12 @@
 
 # Do not put this files on a distribution package
 /.github/                   export-ignore
-/.phive/                    export-ignore
 /build/                     export-ignore
 /tests/                     export-ignore
 /.gitattributes             export-ignore
 /.gitignore                 export-ignore
 /.php-cs-fixer.dist.php     export-ignore
+/infection.json5.dist       export-ignore
 /phpcs.xml.dist             export-ignore
 /phpstan.neon.dist          export-ignore
 /phpunit.xml.dist           export-ignore

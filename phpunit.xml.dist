@@ -4,6 +4,7 @@
          cacheDirectory="build/phpunit"
          bootstrap="vendor/autoload.php"
          colors="true"
+         defaultTestSuite="Default"
          displayDetailsOnAllIssues="true"
          failOnAllIssues="true"
 >
@@ -16,7 +17,18 @@
 
     <testsuites>
         <testsuite name="Default">
-            <directory>tests</directory>
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <!-- take long: composer dev:robustness and composer dev:performance -->
+        <testsuite name="Robustness">
+            <directory>tests/Robustness</directory>
+        </testsuite>
+        <testsuite name="Performance">
+            <directory>tests/Performance</directory>
+        </testsuite>
+        <!-- uses the network: composer dev:sources -->
+        <testsuite name="Sources">
+            <directory>tests/Sources</directory>
         </testsuite>
     </testsuites>
 

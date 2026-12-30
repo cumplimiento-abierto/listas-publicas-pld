@@ -1,0 +1,23 @@
+name: Una fuente cambió, o falta una lista
+description: La dirección o el formato cambió, o quieres que se agregue otra lista pública
+body:
+  - type: input
+    id: lista
+    attributes:
+      label: Lista y quién la publica
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Dirección oficial del archivo
+      description: Debe poder descargarse sin contraseña ni captcha.
+    validations:
+      required: true
+  - type: textarea
+    id: formato
+    attributes:
+      label: Formato
+      description: El encabezado y un renglón, con los datos de la persona cambiados por inventados. Si se sabe, cada cuándo se publica.
+    validations:
+      required: true

@@ -15,6 +15,8 @@ final class SatReader implements ListReader
 {
     private const RFC_PATTERN = '/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/u';
 
+    private const RFC_OF_ANOTHER_ROW = '/[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}/iu';
+
     /** The header is the first row, or the third one after two lines of legends */
     private const HEADER_MAX_ROW = 10;
 
@@ -24,10 +26,10 @@ final class SatReader implements ListReader
     ];
 
     /**
-     * Rows whose RFC does not identify anybody are skipped: by court order SAT replaces some of them with
-     * "XXXXXXXXXXXX", and others have the one shared by all foreigners.
+     * Rows whose RFC does not identify anybody are skipped: see SkipReason. A row that does not have the columns of the header
+     * means that the file is cut or damaged; a cut in the last column or between two rows is not noticed.
      *
-     * @return Generator<int, Taxpayer>
+     * @return Generator<int, Taxpayer, mixed, array<string, int>>
      * @throws UnreadableListException
      */
     public function read(string $path): Generator
@@ -38,13 +40,26 @@ final class SatReader implements ListReader
             $header = $this->readHeader($file, $path);
             $names = array_map($this->normalize(...), $header);
             $rfcColumn = (int) array_search('rfc', $names, true);
-            $nameColumn = $this->findColumn($names, 'nombre', 'razon social');
-            $situationColumn = $this->findColumn($names, 'situacion', 'supuesto');
+            $nameColumn = $this->findColumn($path, $names, 'nombre', 'razon social', 'contribuyente');
+            $situationColumn = $this->findColumn($path, $names, 'situacion', 'supuesto', 'motivo');
+            $publicationColumns = $this->findPublicationColumns($names);
             $dateColumns = [];
+            $skipped = [];
+            $number = 0;
 
-            while (null !== ($row = $this->readRow($file))) {
+            while (null !== ($row = $this->readRow($file, $path))) {
+                if ('' === implode('', $row)) { // an empty line is not a record
+                    continue;
+                }
+                $number++;
+                if (count($row) !== count($header)) {
+                    throw new UnreadableListException("The file $path is cut or damaged: the row $number does not have the columns of the header");
+                }
+
                 $rfc = mb_strtoupper($row[$rfcColumn] ?? '');
-                if (1 !== preg_match(self::RFC_PATTERN, $rfc) || in_array($rfc, Taxpayer::SHARED_RFC, true)) {
+                $reason = $this->skipReason($rfc);
+                if (null !== $reason) {
+                    $skipped[$reason->value] = ($skipped[$reason->value] ?? 0) + 1;
                     continue;
                 }
 
@@ -56,9 +71,12 @@ final class SatReader implements ListReader
                     $row[$nameColumn] ?? '',
                     $situation,
                     $this->latestDate($row, $dateColumns[$situation]),
-                    array_combine($header, array_pad(array_slice($row, 0, count($header)), count($header), '')),
+                    array_combine($header, $row),
+                    $this->publications($row, $publicationColumns),
                 );
             }
+
+            return $skipped;
         } finally {
             fclose($file);
         }
@@ -70,8 +88,11 @@ final class SatReader implements ListReader
     public function updatedAt(string $path): ?DateTimeImmutable
     {
         $file = $this->open($path);
-        $legend = $this->readRow($file)[0] ?? '';
-        fclose($file);
+        try {
+            $legend = $this->readRow($file, $path)[0] ?? '';
+        } finally {
+            fclose($file);
+        }
 
         if (1 !== preg_match('/actualizada al (\d{1,2}) de ([a-z]+) de (\d{4})/i', $legend, $match)) {
             return null;
@@ -107,7 +128,7 @@ final class SatReader implements ListReader
      */
     private function readHeader($file, string $path): array
     {
-        for ($i = 0; $i < self::HEADER_MAX_ROW && null !== ($row = $this->readRow($file)); $i++) {
+        for ($i = 0; $i < self::HEADER_MAX_ROW && null !== ($row = $this->readRow($file, $path)); $i++) {
             if ([] !== $row && in_array('rfc', array_map($this->normalize(...), $row), true)) {
                 return $row;
             }
@@ -119,8 +140,9 @@ final class SatReader implements ListReader
     /**
      * @param resource $file
      * @return list<string>|null
+     * @throws UnreadableListException
      */
-    private function readRow($file): ?array
+    private function readRow($file, string $path): ?array
     {
         $row = fgetcsv($file, null, ',', '"', '');
         if (false === $row) {
@@ -132,21 +154,82 @@ final class SatReader implements ListReader
             $row = mb_convert_encoding($row, 'UTF-8', 'Windows-1252');
         }
 
+        // some cells have more than one line, but not with another taxpayer: a quote that was not closed took the next rows
+        foreach ($row as $cell) {
+            if (1 === preg_match(self::RFC_OF_ANOTHER_ROW, (string) strstr($cell, "\n"))) {
+                throw new UnreadableListException("The file $path is damaged: a quote that is not closed hides other rows");
+            }
+        }
+
         return array_map(trim(...), (array) preg_replace('/^\x{FEFF}|\s+/u', ' ', $row));
     }
 
-    /** @param list<string> $names */
-    private function findColumn(array $names, string ...$needles): int
+    private function skipReason(string $rfc): ?SkipReason
     {
-        foreach ($names as $index => $name) {
-            foreach ($needles as $needle) {
+        return match (true) {
+            in_array($rfc, Taxpayer::SHARED_RFC, true) => SkipReason::SharedRfc,
+            1 === preg_match(self::RFC_PATTERN, $rfc) => null,
+            1 === preg_match('/^X+$/', $rfc) => SkipReason::HiddenRfc,
+            default => SkipReason::InvalidRfc,
+        };
+    }
+
+    /**
+     * Every list of the SAT has these columns: without one, the data would be empty and nobody would notice.
+     *
+     * @param list<string> $names
+     * @throws UnreadableListException
+     */
+    private function findColumn(string $path, array $names, string ...$needles): int
+    {
+        foreach ($needles as $needle) {
+            foreach ($names as $index => $name) {
                 if (str_contains($name, $needle)) {
                     return $index;
                 }
             }
         }
 
-        return -1;
+        throw new UnreadableListException("The file $path does not have a column with any of these names: " . implode(', ', $needles));
+    }
+
+    /**
+     * "Publicación página SAT presuntos", "Publicación DOF presuntos". The one of a situation that is not in the enum is only
+     * in Taxpayer::$row.
+     *
+     * @param list<string> $names
+     * @return array<int, array{Article69BSituation, PublicationMedium}>
+     */
+    private function findPublicationColumns(array $names): array
+    {
+        $columns = [];
+        foreach ($names as $index => $name) {
+            foreach (Article69BSituation::cases() as $situation) {
+                if (str_starts_with($name, 'publicacion') && str_contains($name, $this->normalize($situation->value))) {
+                    $columns[$index] = [$situation, str_contains($name, 'dof') ? PublicationMedium::Dof : PublicationMedium::SatPage];
+                }
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
+     * @param list<string> $row
+     * @param array<int, array{Article69BSituation, PublicationMedium}> $columns
+     * @return list<Article69BPublication>
+     */
+    private function publications(array $row, array $columns): array
+    {
+        $publications = [];
+        foreach ($columns as $index => [$situation, $medium]) {
+            foreach ($this->dates($row[$index] ?? '') as $date) {
+                $publications[] = new Article69BPublication($situation, $medium, $date);
+            }
+        }
+        usort($publications, static fn (Article69BPublication $a, Article69BPublication $b): int => $a->date <=> $b->date);
+
+        return $publications;
     }
 
     /**
@@ -167,7 +250,7 @@ final class SatReader implements ListReader
     }
 
     /**
-     * Some cells have more than one date ("23/02/2024 - 07/05/2021"): the most recent is the one in force.
+     * Some cells have more than one date: the most recent is the one in force.
      *
      * @param list<string> $row
      * @param list<int> $columns
@@ -175,20 +258,32 @@ final class SatReader implements ListReader
     private function latestDate(array $row, array $columns): ?DateTimeImmutable
     {
         foreach ($columns as $column) {
-            preg_match_all('~\b(\d{2})/(\d{2})/(\d{4}|\d{2})\b~', $row[$column] ?? '', $matches, PREG_SET_ORDER);
-            $dates = [];
-            foreach ($matches as [, $day, $month, $year]) {
-                $year = 2 === strlen($year) ? 2000 + (int) $year : (int) $year;
-                if (checkdate((int) $month, (int) $day, $year)) {
-                    $dates[] = sprintf('%04d-%s-%s', $year, $month, $day);
-                }
-            }
+            $dates = $this->dates($row[$column] ?? '');
             if ([] !== $dates) {
-                return new DateTimeImmutable(max($dates));
+                return max($dates);
             }
         }
 
         return null;
+    }
+
+    /** @return list<DateTimeImmutable> from "23/02/2024 - 07/05/2021", "01-12-2023 - 13/03/2023", "30/10/18" or "44014" */
+    private function dates(string $cell): array
+    {
+        if (1 === preg_match('/^\d{5}$/', $cell)) { // days since 1899-12-30: a date that Excel saved as a number
+            return [(new DateTimeImmutable('1899-12-30'))->modify("+$cell days")];
+        }
+
+        preg_match_all('~\b(\d{2})([/-])(\d{2})\2(\d{4}|\d{2})\b~', $cell, $matches, PREG_SET_ORDER);
+        $dates = [];
+        foreach ($matches as [, $day, , $month, $year]) {
+            $year = 2 === strlen($year) ? 2000 + (int) $year : (int) $year;
+            if (checkdate((int) $month, (int) $day, $year)) {
+                $dates[] = new DateTimeImmutable(sprintf('%04d-%s-%s', $year, $month, $day));
+            }
+        }
+
+        return $dates;
     }
 
     private function normalize(string $value): string
