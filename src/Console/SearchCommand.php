@@ -104,13 +104,13 @@ final class SearchCommand extends ListsCommand
         if (count($curps) > 1 || count($rfcs) > 1) {
             throw new UsageException('Busca a uno por uno: escribe un solo RFC y una sola CURP. Para muchos usa comparar');
         }
-        // a number alone can be the name of a company
-        if (1 === preg_match('/(?=\S*\pL)\S*\d{5,}\S*/u', $text, $match)) {
+        // a number alone can be the name of a company, but not after the letters of an RFC: "PUIJ 650731 ABA"
+        if (1 === preg_match('/(?=\S*\pL)\S*\d{5,}\S*|(?<![\w&])[A-ZÑ&]{3,4} \d{6}(?!\w)/iu', $text, $match)) {
             throw new UsageException("\"$match[0]\" no es un RFC ni una CURP: revisa que esté completo y sin espacios");
         }
-        if ([] !== $rfcs || [] !== $curps) {
-            $text = (string) preg_replace('/(?<![\w.])(?:R\.?F\.?C|C\.?U\.?R\.?P)(?!\w)[.:]*/iu', ' ', $text);
-        }
+        // the label, but not a company that is called like that
+        $colon = [] === $rfcs && [] === $curps ? '\.?:' : '[.:]*';
+        $text = (string) preg_replace("/(?<![\\w.])(?:R\\.?F\\.?C|C\\.?U\\.?R\\.?P)(?!\\w)$colon/iu", ' ', $text);
 
         $isCompany = true === $input->getOption('empresa');
         $isIndividual = $isCompany ? false : ('' === $year ? null : true);

@@ -42,6 +42,7 @@ final class SearchCommandTest extends ConsoleTestCase
 
     #[TestWith(['Juan Prueba RFC: NACI650731AB1'])]
     #[TestWith(['R.F.C. NACI650731AB1 Juan Prueba'])]
+    #[TestWith(['Juan Prueba RFC:'])]
     #[TestWith(['Juan Prueba CURP:NACI650731HSLRNN09 rfc:NACI650731AB1'])]
     public function testTheLabelIsNotPartOfTheName(string $text): void
     {
@@ -213,6 +214,8 @@ final class SearchCommandTest extends ConsoleTestCase
     #[TestWith(['', [], 'Escribe el nombre'])]
     #[TestWith(['PUIJ65073 Juan Prueba', [], '"PUIJ65073" no es un RFC ni una CURP'])]
     #[TestWith(['PUIJ650731 Ana Conocida Inventada', [], '"PUIJ650731" no es un RFC ni una CURP'])]
+    #[TestWith(['Juan Prueba Inventado NACI 650731 ABA', [], '"NACI 650731" no es un RFC ni una CURP'])]
+    #[TestWith(['FIC 010203 ABA', [], '"FIC 010203" no es un RFC ni una CURP'])]
     #[TestWith(['PUIJ650731AB1 FIC010203AB1', [], 'Busca a uno por uno'])]
     #[TestWith(['Juan Prueba', ['--nacimiento' => '65'], '"65" no puede ser'])]
     #[TestWith(['Juan Prueba', ['--nacimiento' => '1900'], '"1900" no puede ser'])]
