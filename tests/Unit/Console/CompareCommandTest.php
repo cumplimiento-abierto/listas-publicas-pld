@@ -77,12 +77,38 @@ final class CompareCommandTest extends ConsoleTestCase
 
     #[TestWith(["nombre\nCompa\xA4\xA1a Imaginaria\n"])]
     #[TestWith(["nombre\nCompaÃ±Ã­a Imaginaria\n"])]
+    #[TestWith(["nombre\nMart\xA1n Supuesto\n"])]
+    #[TestWith(["nombre\nMart\u{A1}n Supuesto\n"])]
+    #[TestWith(["nombre\nHern\xA0ndez Supuesto\n"])]
+    #[TestWith(["nombre\nJOS\x90 SUPUESTO\n"])]
+    #[TestWith(["nombre\nBELTR\xB5N SUPUESTO\n"])]
+    #[TestWith(["nombre\nRAM\xE0N SUPUESTO\n"])]
+    #[TestWith(["nombre\nRA\xE9L SUPUESTO\n"])]
+    #[TestWith(["nombre\nGARC\xD6A SUPUESTO\n"])]
     #[TestWith(["nombre\nCompa\u{FFFD}\u{FFFD}a Imaginaria\n"])]
     public function testWarnsAboutWhatAnotherSystemDamaged(string $csv): void
     {
         $this->compare($csv);
 
         $this->assertStringContainsString('con letras dañadas, así puede que no se encuentre: renglón 2.', $this->display);
+    }
+
+    #[TestWith(["nombre\nJuan\u{A0}de\u{A0}la Prueba\u{A0}Inventado\n"])]
+    #[TestWith(["nombre\nInés André KÖHLER, ¡ÉXITO! ÀGUEDA\n"])]
+    public function testWhatIsWellWrittenIsNotDamaged(string $csv): void
+    {
+        $this->compare($csv);
+
+        $this->assertStringNotContainsString('dañadas', $this->display);
+    }
+
+    public function testALongCellKeepsEverythingAroundTheWrongLetter(): void
+    {
+        $note = str_repeat('ñu', 500);
+
+        $this->compare("rfc,nota\nPUIJ650731AB1,$note\xF1$note\n");
+
+        $this->assertSame("{$note}ñ$note", $this->savedRows()[1][1]);
     }
 
     public function testCapitalLettersBeforeAQuotationMarkOfWindows(): void

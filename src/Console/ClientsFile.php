@@ -38,10 +38,13 @@ final class ClientsFile
     private const ONLY_IN_UTF8 = '/[\xC2-\xC5][\x80-\xBF]|\xE2\x80[\x80-\xBF]/';
 
     private const UTF8_CHARACTERS = '/((?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]'
-        . '|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++)|./s';
+        . '|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}){1,100}+)|./s';
 
-    /** What is left of an accent when another system read it wrong: "Pe�a", "PeÃ±a" and "Pe¤a", the one of MS-DOS */
-    private const DAMAGED = '/\x{FFFD}|Ã[^A-Za-z\s]|[¤¥¢£‚]/u';
+    /**
+     * What is left of an accent when another system read it wrong: "Pe�a", "PeÃ±a" and the ones of MS-DOS, such as "Pe¤a",
+     * "Mart¡nez", "RAMàREZ" and "Hern ndez", with a space that cannot be broken. After it, "de la Cruz" is not half of a word.
+     */
+    private const DAMAGED = '/\x{FFFD}|Ã[^A-Za-z\s]|[¤¥¢£‚µ\x{80}-\x{9F}]|(?<=\pL)¡|(?<=\p{Lu})[àé](?=\p{Lu})|(?<=\pL)\x{A0}(?!(?:del?|l[ao]s?|y|e|en)\b)(?=\p{Ll})/u';
 
     private static ?Transliterator $transliterator = null;
 
@@ -261,11 +264,11 @@ final class ClientsFile
         return array_map(static fn (string $value): string => match (true) {
             ! $isUtf8 => mb_convert_encoding($value, 'UTF-8', 'Windows-1252'),
             mb_check_encoding($value, 'UTF-8') => $value,
-            default => (string) preg_replace_callback(
+            default => preg_replace_callback(
                 self::UTF8_CHARACTERS,
                 static fn (array $match): string => isset($match[1]) ? $match[0] : mb_convert_encoding($match[0], 'UTF-8', 'Windows-1252'),
                 $value,
-            ),
+            ) ?? mb_scrub($value, 'UTF-8'),
         }, $row);
     }
 
@@ -276,7 +279,9 @@ final class ClientsFile
     private function isDamaged(array $raw, array $row, bool $isUtf8): bool
     {
         foreach (array_merge(...array_values($this->columns)) as $position) {
-            if (($isUtf8 && ! mb_check_encoding($raw[$position] ?? '', 'UTF-8')) || 1 === preg_match(self::DAMAGED, $row[$position] ?? '')) {
+            // "GARCÖA" is of MS-DOS, but in UTF-8 "KÖHLER" is well written
+            $isDamaged = $isUtf8 ? ! mb_check_encoding($raw[$position] ?? '', 'UTF-8') : 1 === preg_match('/\p{Lu}Ö\p{Lu}/u', $row[$position] ?? '');
+            if ($isDamaged || 1 === preg_match(self::DAMAGED, $row[$position] ?? '')) {
                 return true;
             }
         }
