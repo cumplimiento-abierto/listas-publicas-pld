@@ -92,6 +92,22 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringNotContainsString('dañadas', $this->display);
     }
 
+    #[TestWith(["rfc,nombre\nNACI800101AB1,\"Otro Conocido\nFIC010203AB1,Ficticia\n"])]
+    #[TestWith(["rfc,nombre\nNACI800101AB1,\"Otro Conocido\n,Juan Prueba Inventado\n"])]
+    #[TestWith(["rfc,nombre,nota\nNACI800101AB1,\"Otro Conocido\nFIC010203AB1,Ficticia\nNACI800101AB1,Otro,5\"\n"])]
+    public function testAQuoteThatIsNotClosedDoesNotHideTheNextRows(string $csv): void
+    {
+        $this->compare($csv);
+
+        $this->assertStringContainsString('NO se comparó lo que sigue a una comilla sin cerrar: renglón 2.', $this->display);
+    }
+
+    public function testACellCanHaveManyLines(): void
+    {
+        $this->assertSame(2, $this->compare("rfc,nombre,tel,domicilio\nFIC010203AB1,Ficticia,,\"Calle Inventada 1\nCol. Centro, CDMX\"\n"));
+        $this->assertStringNotContainsString('comilla', $this->display);
+    }
+
     public function testARowCanHaveFewerColumns(): void
     {
         $this->compare("rfc,nota,otra\nPUIJ650731AB1\n");

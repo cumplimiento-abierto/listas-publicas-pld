@@ -90,6 +90,11 @@ final class ClientsFile
                 continue;
             }
 
+            if ($this->hidesOthers($row)) {
+                $problems['NO se comparó lo que sigue a una comilla sin cerrar'][] = $number;
+                continue;
+            }
+
             $inquiry = $this->inquiry($row);
             if (! $inquiry->hasName() && ! $inquiry->hasRfc() && ! $inquiry->hasCurp()) {
                 $problems['NO se comparó lo que no trae nombre completo, RFC ni CURP'][] = $number;
@@ -115,6 +120,24 @@ final class ClientsFile
         sort($positions);
 
         return array_map(fn (int $position): string => $this->header[$position], $positions);
+    }
+
+    /**
+     * A quote that is not closed takes the next rows. A cell can have many lines, such as an address, but none of them looks like a row.
+     *
+     * @param list<string> $row
+     */
+    private function hidesOthers(array $row): bool
+    {
+        foreach ($row as $cell) {
+            foreach (array_slice(preg_split('/\R/u', $cell) ?: [], 1) as $line) {
+                if (substr_count($line, $this->separator) >= count($this->header) - 1 || 1 === preg_match('/(?<!\w)[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}(?!\w)/iu', $line)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** @param list<string> $row */
