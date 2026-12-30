@@ -47,9 +47,13 @@ final class CompareCommand extends ListsCommand
         $search = self::search($io, $folder, $clients->inquiries, $lists);
         $matches = self::strongestFirst(true === $input->getOption('todas') ? [...$search->found, ...$search->discarded] : $search->found);
         if ([] !== $matches) {
-            MatchesFile::write($destination, $clients, $matches);
+            try {
+                MatchesFile::write($destination, $clients, $matches);
+            } catch (UsageException $exception) {
+                throw new UsageException('Hay ' . Text::count(count($matches), 'coincidencia', 'coincidencias') . ' sin guardar. ' . $exception->getMessage());
+            }
         } elseif (is_file($destination)) {
-            self::warn($io, "\"$destination\" es de una comparación anterior: ahora no hubo coincidencias.");
+            self::warn($io, "\"$destination\" es de una comparación anterior: no se cambió.");
         }
 
         $io->writeln(Text::count(count($clients->inquiries), 'renglón comparado', 'renglones comparados') . '.');

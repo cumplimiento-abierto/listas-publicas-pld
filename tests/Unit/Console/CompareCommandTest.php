@@ -320,7 +320,7 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringNotContainsString('anterior', $this->display);
 
         $this->assertSame(0, $this->compare("nombre\nNadie Conocido Inventado\n", ['--reemplazar' => true]));
-        $this->assertStringContainsString('clientes-coincidencias.csv" es de una comparación anterior: ahora no hubo coincidencias.', $this->display);
+        $this->assertStringContainsString('clientes-coincidencias.csv" es de una comparación anterior: no se cambió.', $this->display);
     }
 
     public function testAllTheRowsCanBeShown(): void
@@ -375,6 +375,7 @@ final class CompareCommandTest extends ConsoleTestCase
 
         rmdir("{$this->folder}/revisar.csv");
         $this->assertSame(1, $code);
+        $this->assertStringContainsString('Error: Hay 1 coincidencia sin guardar. No se pudo escribir', $this->display);
         $this->assertStringContainsString('¿lo tienes abierto en Excel?', $this->display);
     }
 
