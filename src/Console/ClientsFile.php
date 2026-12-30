@@ -84,12 +84,13 @@ final class ClientsFile
         $this->separator = self::separatorOf($text);
         $rows = iterator_to_array(self::parse($text, $this->separator), false);
         $this->header = self::decode(array_shift($rows) ?? [], $isUtf8);
+        if ($this->hidesOthers($this->header)) {
+            throw new UsageException("El encabezado de \"$path\" ocupa varias líneas: cierra la comilla que falta o déjalo en una sola");
+        }
         $this->columns = self::columnsOf($this->header);
         if ([] === array_intersect_key($this->columns, ['nombre' => 1, 'razonsocial' => 1, 'rfc' => 1, 'curp' => 1])) {
-            $header = implode(', ', $this->header);
-            // without the header, these are the data of a client: they must not be in a message
-            $found = 1 === preg_match('/\d/', $header) ? 'Parece que le falta el encabezado' : 'Tiene: ' . ($header ?: 'ninguna');
-            throw new UsageException("\"$path\" no tiene una columna que se llame \"nombre\" ni \"rfc\". $found");
+            // it does not say what the first line has: without the header, it has the data of a client
+            throw new UsageException("La primera línea de \"$path\" debe tener los nombres de las columnas, y una debe llamarse nombre, razón social, rfc o curp");
         }
 
         $kept = $inquiries = $problems = [];
@@ -101,6 +102,10 @@ final class ClientsFile
             $number = $index + 2;
             $row = self::decode($raw, $isUtf8);
             $kept[$number] = $row;
+            if ($this->hidesOthers($row)) {
+                $problems['una celda ocupa varias líneas: si falta cerrar una comilla, lo que sigue NO se comparó'][] = $number;
+                $isComplete = false;
+            }
 
             $inquiry = $this->inquiry($row);
             $reason = $this->whyNotCompared($inquiry, $row);
@@ -131,7 +136,6 @@ final class ClientsFile
     {
         return match (true) {
             '' !== implode('', array_slice($row, count($this->header))) => 'lo que trae más columnas que el encabezado',
-            $this->hidesOthers($row) => 'lo que sigue a una comilla sin cerrar',
             ! $inquiry->hasName() && ! $inquiry->hasRfc() && ! $inquiry->hasCurp() => 'lo que no trae nombre completo, RFC ni CURP',
             default => null,
         };
@@ -164,15 +168,19 @@ final class ClientsFile
      */
     private function hidesOthers(array $row): bool
     {
+        $isMultiline = false;
         foreach ($row as $cell) {
-            foreach (array_slice(preg_split('/\R/u', $cell) ?: [], 1) as $line) {
+            $lines = array_slice(preg_split('/\R/u', $cell) ?: [], 1);
+            $isMultiline = $isMultiline || [] !== $lines;
+            foreach ($lines as $line) {
                 if (substr_count($line, $this->separator) >= count($this->header) - 1 || 1 === preg_match('/(?<!\w)[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}(?!\w)/iu', $line)) {
                     return true;
                 }
             }
         }
 
-        return false;
+        // the first quote of another row closes this one, and its last quote is left over
+        return $isMultiline && [] !== array_filter($row, static fn (string $cell): bool => 1 === substr_count($cell, '"') % 2);
     }
 
     /** @param list<string> $row */

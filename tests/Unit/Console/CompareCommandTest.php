@@ -95,11 +95,36 @@ final class CompareCommandTest extends ConsoleTestCase
     #[TestWith(["rfc,nombre\nNACI800101AB1,\"Otro Conocido\nFIC010203AB1,Ficticia\n"])]
     #[TestWith(["rfc,nombre\nNACI800101AB1,\"Otro Conocido\n,Juan Prueba Inventado\n"])]
     #[TestWith(["rfc,nombre,nota\nNACI800101AB1,\"Otro Conocido\nFIC010203AB1,Ficticia\nNACI800101AB1,Otro,5\"\n"])]
+    #[TestWith(["rfc,nombre,nota\nNACI800101AB1,\"Otro Conocido,\n,\"Imaginaria, S.A.\",\n"])]
     public function testAQuoteThatIsNotClosedDoesNotHideTheNextRows(string $csv): void
     {
-        $this->compare($csv);
+        $this->assertSame(1, $this->compare($csv));
 
-        $this->assertStringContainsString('NO se comparó lo que sigue a una comilla sin cerrar: renglón 2.', $this->display);
+        $this->assertStringContainsString('si falta cerrar una comilla, lo que sigue NO se comparó: renglón 2.', $this->display);
+    }
+
+    #[TestWith(["rfc,nombre\nFIC010203AB1,\"Ficticia\nNACI800101AB1,Otro\n"])]
+    #[TestWith(["rfc,nombre,domicilio\nFIC010203AB1,Ficticia,\"Calle Inventada 1\nCol. Centro, CDMX, México\"\n"])]
+    #[TestWith(["nombre\n\"Compañía\nImaginaria\"\n"])]
+    public function testTheRowWithManyLinesIsStillCompared(string $csv): void
+    {
+        $this->assertSame(2, $this->compare($csv));
+        $this->assertStringContainsString('lo que sigue NO se comparó: renglón 2.', $this->display);
+    }
+
+    #[TestWith(["nombre,nota,\"tel\nJuan Prueba Inventado,,551\nNadie Conocido Inventado,,\"552\"\nOtro Desconocido Ficticio,,553\n"])]
+    #[TestWith(["nombre,\"rfc\nJuan Prueba Inventado,PUIJ650731AB1\nOtro Conocido,\n"])]
+    #[TestWith(["\"nombre\nJuan Prueba Inventado\nOtro Conocido\n"])]
+    public function testAQuoteThatIsNotClosedInTheHeader(string $csv): void
+    {
+        $this->assertSame(1, $this->compare($csv));
+        $this->assertStringContainsString('ocupa varias líneas: cierra la comilla que falta', $this->display);
+        $this->assertStringNotContainsString('Inventado', $this->display);
+    }
+
+    public function testTheHeaderCanHaveCellsOfManyLines(): void
+    {
+        $this->assertSame(2, $this->compare("\"Nombre\ncompleto\",\"Fecha de\nnacimiento\",Teléfono\nJuan Prueba Inventado,31/07/1965,\n"));
     }
 
     public function testACellCanHaveManyLines(): void
@@ -339,14 +364,16 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame($expected, $this->savedRows()[1][1]);
     }
 
-    #[TestWith(["cliente,telefono\nJuan,55\n", 'no tiene una columna que se llame "nombre" ni "rfc". Tiene: cliente, telefono'])]
-    #[TestWith(['', 'Tiene: ninguna'])]
-    #[TestWith(["Juan Prueba Inventado,PUIJ650731AB1\n", 'Parece que le falta el encabezado'])]
+    #[TestWith(["cliente,telefono\nJuan,55\n", 'debe tener los nombres de las columnas, y una debe llamarse nombre, razón social, rfc o curp'])]
+    #[TestWith(['', 'debe tener los nombres de las columnas'])]
+    #[TestWith(["Juan Prueba Inventado,PUIJ650731AB1\n", 'debe tener los nombres de las columnas'])]
+    #[TestWith(["Juan Prueba Inventado,fisica\n", 'debe tener los nombres de las columnas'])]
     #[TestWith(["PK\x03\x04\x14\x00", 'es un libro de Excel, no un CSV'])]
     public function testAFileWithoutTheColumns(string $csv, string $message): void
     {
         $this->assertSame(1, $this->compare($csv));
         $this->assertStringContainsString($message, $this->display);
+        $this->assertStringNotContainsString('Inventado', $this->display);
         $this->assertStringNotContainsString('PUIJ650731AB1', $this->display);
     }
 
