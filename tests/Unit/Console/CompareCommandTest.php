@@ -139,10 +139,28 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame(['Mismas palabras', 'Un nombre está dentro del otro', 'Una letra distinta'], array_column(array_slice($this->savedRows(), 1), 4));
     }
 
-    public function testTheNameCanBeInManyColumns(): void
+    #[TestWith(["Nombre,Apellido paterno,Apellido materno\nJuan,Prueba,Inventado\n"])]
+    #[TestWith(["Nombre(s),Primer apellido,Segundo apellido\nJuan,Prueba,Inventado\n"])]
+    #[TestWith(["Apellido,Nombres,Razón social\nPrueba Inventado,Juan,\n"])]
+    #[TestWith(["Nombre,Razón social,RFC\n,Juan Prueba Inventado,\n"])]
+    public function testTheNameCanBeInManyColumns(string $csv): void
     {
-        $this->assertSame(2, $this->compare("Nombre,Apellido paterno,Apellido materno,Fecha de nacimiento\nJuan,Prueba,Inventado,31/07/1965\n"));
-        $this->assertSame('5', $this->savedRows()[1][8]);
+        $this->assertSame(2, $this->compare($csv));
+        $this->assertSame(['Mismas palabras', '4'], array_slice($this->savedRows()[1], 6, 2));
+        $this->assertStringNotContainsString('no se usó', $this->display);
+    }
+
+    public function testBothNamesAreLookedFor(): void
+    {
+        $this->assertSame(2, $this->compare("Nombre,Razón social\nSucursal Centro,Compañía Imaginaria\nCompañía Imaginaria,Matriz Inventada\n"));
+        $this->assertSame(['2', '3'], array_column(array_slice($this->savedRows(), 1), 2));
+    }
+
+    public function testSaysWhichColumnsWereNotUsed(): void
+    {
+        $this->compare("Nombre,Nombre comercial,Teléfono,RFC,RFC\nNadie Conocido Inventado,,,,\n");
+
+        $this->assertStringContainsString('Aviso: no se usó: Nombre comercial, RFC. Si es del cliente, llámala nombre', $this->display);
     }
 
     public function testSaysWhichRowsWereNotCompared(): void

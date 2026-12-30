@@ -108,7 +108,7 @@ final class SearchCommand extends ListsCommand
 
         $isCompany = true === $input->getOption('empresa');
         $isIndividual = $isCompany ? false : ('' === $year ? null : true);
-        $inquiry = new Inquiry(Text::clean($text), $rfcs[0] ?? '', $curps[0] ?? '', self::year($year), $isIndividual);
+        $inquiry = new Inquiry([Text::clean($text)], $rfcs[0] ?? '', $curps[0] ?? '', self::year($year), $isIndividual);
         if ($isCompany && ('' !== $year || $inquiry->hasCurp() || (MexicanId::isRfc($inquiry->rfc) && 13 === mb_strlen(MexicanId::normalize($inquiry->rfc))))) {
             throw new UsageException('Una empresa no tiene CURP, año de nacimiento ni RFC de 13 letras: quita --empresa');
         }

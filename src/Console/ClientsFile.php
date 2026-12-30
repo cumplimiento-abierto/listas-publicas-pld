@@ -18,11 +18,14 @@ final class ClientsFile
 {
     /** How each column can be called, without accents, spaces nor dots */
     private const COLUMNS = [
-        'nombre' => ['nombre', 'nombrecompleto', 'razonsocial', 'nombreorazonsocial'],
-        'apellidos' => ['apellidos', 'apellidopaterno', 'apellidomaterno', 'primerapellido', 'segundoapellido'],
-        'rfc' => ['rfc'],
-        'curp' => ['curp'],
-        'nacimiento' => ['nacimiento', 'fechadenacimiento', 'fechanacimiento', 'anodenacimiento'],
+        'nombre' => ['nombre', 'nombres', 'nombrecompleto', 'nombredelcliente', 'nombrecliente'],
+        'razonsocial' => ['razonsocial', 'nombreorazonsocial', 'denominacion', 'denominacionsocial', 'denominacionorazonsocial', 'nombredenominacionorazonsocial'],
+        'apellidos' => [
+            'apellidos', 'apellido', 'apellidopaterno', 'apellidomaterno', 'primerapellido', 'segundoapellido', 'paterno', 'materno', 'appaterno', 'apmaterno',
+        ],
+        'rfc' => ['rfc', 'rfcdelcliente', 'rfccliente'],
+        'curp' => ['curp', 'curpdelcliente', 'curpcliente'],
+        'nacimiento' => ['nacimiento', 'fechadenacimiento', 'fechanacimiento', 'fechadenac', 'fechanac', 'anodenacimiento', 'anonacimiento'],
         'tipo' => ['tipo', 'tipodepersona', 'tipopersona'],
     ];
 
@@ -73,7 +76,7 @@ final class ClientsFile
         $rows = iterator_to_array(self::parse($text, $this->separator), false);
         $this->header = self::decode(array_shift($rows) ?? [], $isUtf8);
         $this->columns = self::columnsOf($this->header);
-        if (! isset($this->columns['nombre']) && ! isset($this->columns['rfc']) && ! isset($this->columns['curp'])) {
+        if ([] === array_intersect_key($this->columns, ['nombre' => 1, 'razonsocial' => 1, 'rfc' => 1, 'curp' => 1])) {
             throw new UsageException("\"$path\" no tiene una columna que se llame \"nombre\" ni \"rfc\". Tiene: " . (implode(', ', $this->header) ?: 'ninguna'));
         }
 
@@ -122,6 +125,17 @@ final class ClientsFile
         return array_map(fn (int $position): string => $this->header[$position], $positions);
     }
 
+    /** @return list<string> the header of each column that could be of the client, but has another name or is repeated */
+    public function ignoredColumns(): array
+    {
+        $ignored = array_diff_key($this->header, array_flip(array_merge(...array_values($this->columns))));
+
+        return array_values(array_filter(
+            $ignored,
+            static fn (string $name): bool => 1 === preg_match('/nombre|razonsocial|denominacion|apellido|rfc|curp|nacimiento/', self::key($name)),
+        ));
+    }
+
     /**
      * A quote that is not closed takes the next rows. A cell can have many lines, such as an address, but none of them looks like a row.
      *
@@ -144,9 +158,10 @@ final class ClientsFile
     private function inquiry(array $row): Inquiry
     {
         $type = self::key($this->value($row, 'tipo'));
+        $names = [trim($this->value($row, 'nombre') . ' ' . $this->value($row, 'apellidos')), $this->value($row, 'razonsocial')];
 
         return new Inquiry(
-            trim($this->value($row, 'nombre') . ' ' . $this->value($row, 'apellidos')),
+            array_values(array_unique(array_filter($names, static fn (string $name): bool => '' !== $name))),
             $this->value($row, 'rfc'),
             $this->value($row, 'curp'),
             self::year($this->value($row, 'nacimiento')),

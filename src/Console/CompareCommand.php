@@ -35,6 +35,9 @@ final class CompareCommand extends ListsCommand
         self::checkDestination($io, $destination, $path, true === $input->getOption('reemplazar'));
 
         $io->writeln('Columnas usadas: ' . OutputFormatter::escape(Text::clean(implode(', ', $clients->usedColumns()))) . '.');
+        if ([] !== $clients->ignoredColumns()) {
+            self::warn($io, 'no se usó: ' . Text::clean(implode(', ', $clients->ignoredColumns())) . '. Si es del cliente, llámala nombre, apellidos, razón social, rfc, curp o nacimiento.');
+        }
         $search = self::search($io, $folder, $clients->inquiries, $lists);
         $matches = self::strongestFirst(true === $input->getOption('todas') ? [...$search->found, ...$search->discarded] : $search->found);
         if ([] !== $matches) {

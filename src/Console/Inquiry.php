@@ -18,8 +18,9 @@ final readonly class Inquiry
 {
     private const OLDEST = 110;
 
+    /** @param list<string> $names all of them are looked for, such as the name of a branch and the one of its company */
     public function __construct(
-        public string $name,
+        public array $names,
         public string $rfc = '',
         public string $curp = '',
         public ?int $birthYear = null,
@@ -35,10 +36,12 @@ final readonly class Inquiry
     public function subjects(): array
     {
         $subjects = [];
-        foreach ($this->kinds() as $isIndividual) {
-            $subjects[] = new Subject($this->name, $isIndividual, $isIndividual ? $this->birthYear : null, $this->rfc, $this->curp);
-            if ($isIndividual && $this->isAgeContradictory()) {
-                $subjects[] = new Subject($this->name, true, null, $this->rfc, $this->curp);
+        foreach ($this->names ?: [''] as $name) {
+            foreach ($this->kinds() as $isIndividual) {
+                $subjects[] = new Subject($name, $isIndividual, $isIndividual ? $this->birthYear : null, $this->rfc, $this->curp);
+                if ($isIndividual && $this->isAgeContradictory()) {
+                    $subjects[] = new Subject($name, true, null, $this->rfc, $this->curp);
+                }
             }
         }
 
@@ -74,7 +77,7 @@ final readonly class Inquiry
     public function hasName(): bool
     {
         foreach ($this->kinds() as $isIndividual) {
-            if (count(NameWords::of($this->name, $isIndividual)) >= ($isIndividual ? 2 : 1)) {
+            if ($this->longestName($isIndividual) >= ($isIndividual ? 2 : 1)) {
                 return true;
             }
         }
@@ -87,7 +90,13 @@ final readonly class Inquiry
     {
         $isCompany = MexicanId::isRfc($this->rfc) && 12 === mb_strlen(MexicanId::normalize($this->rfc));
 
-        return ! $isCompany && $this->hasName() && in_array(true, $this->kinds(), true) && count(NameWords::of($this->name, true)) < 2;
+        return ! $isCompany && $this->hasName() && in_array(true, $this->kinds(), true) && $this->longestName(true) < 2;
+    }
+
+    /** In words */
+    private function longestName(bool $isIndividual): int
+    {
+        return max([0, ...array_map(static fn (string $name): int => count(NameWords::of($name, $isIndividual)), $this->names)]);
     }
 
     /**
