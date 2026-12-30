@@ -101,6 +101,8 @@ final class SearchCommandTest extends ConsoleTestCase
 
     #[TestWith(['Juan Prueba Inventado NACI650731AB1', '1990'])]
     #[TestWith(['Juan Prueba Inventado NACI900731AB1', '1965'])]
+    #[TestWith(['Juan Prueba Inventado NACI650731AB1 NACI900731HSLRNN09', '1990'])]
+    #[TestWith(['Juan Prueba Inventado NACI900731AB1 NACI650731HSLRNN09', '1990'])]
     public function testWhenTheYearsDoNotAgreeNobodyIsDiscarded(string $text, string $year): void
     {
         $this->copyLists(PublishedList::OfacSdn);

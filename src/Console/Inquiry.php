@@ -68,9 +68,13 @@ final readonly class Inquiry
     /** One of them is wrong, and there is no way to know which one */
     public function isAgeContradictory(): bool
     {
-        $years = [...MexicanId::birthYears($this->rfc), ...MexicanId::birthYears($this->curp)];
+        foreach ([MexicanId::birthYears($this->rfc), MexicanId::birthYears($this->curp)] as $years) {
+            if (null !== $this->birthYear && [] !== $years && ! in_array($this->birthYear, $years, true)) {
+                return true;
+            }
+        }
 
-        return null !== $this->birthYear && [] !== $years && ! in_array($this->birthYear, $years, true);
+        return false;
     }
 
     /** One that identifies somebody, even if it is badly written: it is compared as it is */
