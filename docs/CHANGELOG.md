@@ -2,7 +2,7 @@
 
 Usamos [Versionado Semántico 2.0.0](SEMVER.md).
 
-## Cambios sin publicar
+## Versión 0.2.0
 
 Cambios que pueden romper tu código:
 
