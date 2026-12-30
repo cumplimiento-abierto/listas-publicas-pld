@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace CumplimientoAbierto\ListasPublicasPld\Console;
 
 use CumplimientoAbierto\ListasPublicasPld\MexicanId;
+use CumplimientoAbierto\ListasPublicasPld\NameWords;
 use Generator;
 use SplTempFileObject;
 use Transliterator;
@@ -178,10 +179,9 @@ final class ClientsFile
     private function inquiry(array $row): Inquiry
     {
         $type = self::key($this->value($row, 'tipo'));
-        $names = [trim($this->value($row, 'nombre') . ' ' . $this->value($row, 'apellidos')), $this->value($row, 'razonsocial')];
 
         return new Inquiry(
-            array_values(array_unique(array_filter($names, static fn (string $name): bool => '' !== $name))),
+            $this->names($row),
             $this->value($row, 'rfc'),
             $this->value($row, 'curp'),
             self::year($this->value($row, 'nacimiento')),
@@ -191,6 +191,24 @@ final class ClientsFile
                 default => null,
             },
         );
+    }
+
+    /**
+     * The first name can be in the column of the company, and the one of the name can already have the surnames.
+     *
+     * @param list<string> $row
+     * @return list<string>
+     */
+    private function names(array $row): array
+    {
+        $surnames = $this->value($row, 'apellidos');
+        $company = $this->value($row, 'razonsocial');
+        $name = $this->value($row, 'nombre') ?: $company;
+        $isRepeated = [] === array_diff_key(NameWords::of($surnames, true), NameWords::of($name, true));
+
+        $names = [trim("$name $surnames"), $company, $isRepeated ? $name : ''];
+
+        return array_values(array_unique(array_filter($names, static fn (string $name): bool => '' !== $name)));
     }
 
     /**

@@ -143,6 +143,10 @@ final class CompareCommandTest extends ConsoleTestCase
     #[TestWith(["Nombre(s),Primer apellido,Segundo apellido\nJuan,Prueba,Inventado\n"])]
     #[TestWith(["Apellido,Nombres,Razón social\nPrueba Inventado,Juan,\n"])]
     #[TestWith(["Nombre,Razón social,RFC\n,Juan Prueba Inventado,\n"])]
+    #[TestWith(["Nombre o razón social,Apellido paterno,Apellido materno\nJuan,Prueba,Inventado\n"])]
+    #[TestWith(["Nombre,Razón social,Apellidos\n,Juan,Prueba Inventado\n"])]
+    #[TestWith(["Nombre completo,Apellido paterno,Apellido materno\nJuan Prueba Inventado,PRUEBA,Inventado\n"])]
+    #[TestWith(["Razón social,Apellidos,Tipo\nJuan,Prueba Inventado,Física\n"])]
     public function testTheNameCanBeInManyColumns(string $csv): void
     {
         $this->assertSame(2, $this->compare($csv));
