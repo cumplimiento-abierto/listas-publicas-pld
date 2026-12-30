@@ -115,6 +115,14 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame(['PUIJ650731AB1', '', '', '2', 'OFAC, SDN'], array_slice($this->savedRows()[1], 0, 5));
     }
 
+    public function testTheSameRecordIsShownOnce(): void
+    {
+        $this->compare("nombre,rfc,tipo\nComercializadora Inventada del Norte,CIN010203AB1,Física\nFicticia,FIC010203AB1,\n");
+
+        $this->assertSame(['Mismo RFC', 'Mismo RFC', 'Mismo RFC'], array_column(array_slice($this->savedRows(), 1), 6));
+        $this->assertSame(['2', '3', '3'], array_column(array_slice($this->savedRows(), 1), 3), 'In the lists of SAT each row is a different procedure');
+    }
+
     public function testSaysWhyTheNameMatched(): void
     {
         $this->compare("nombre\nJuan Prueba\nJuan Pruevo Inventado\nJuan Prueba Inventado\n");

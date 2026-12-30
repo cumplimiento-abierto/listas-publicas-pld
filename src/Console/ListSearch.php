@@ -6,6 +6,7 @@ namespace CumplimientoAbierto\ListasPublicasPld\Console;
 
 use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\Matcher;
+use CumplimientoAbierto\ListasPublicasPld\PartyMatch;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
 use CumplimientoAbierto\ListasPublicasPld\SatReader;
 
@@ -63,12 +64,32 @@ final class ListSearch
             }
 
             $this->searched[] = $list;
-            foreach ($matches as $subject => $matchesOfSubject) {
-                foreach ($matchesOfSubject as $match) {
-                    $found = new Found((int) $subject, $list, $date, $match);
-                    $match->isAnotherAge ? $this->discarded[] = $found : $this->found[] = $found;
+            foreach (self::strongest($matches) as [$key, $match]) {
+                $found = new Found($key, $list, $date, $match);
+                $match->isAnotherAge ? $this->discarded[] = $found : $this->found[] = $found;
+            }
+        }
+    }
+
+    /**
+     * An inquiry can be many subjects, and all of them can match the same record: it counts once.
+     *
+     * @param array<array-key, non-empty-list<PartyMatch>> $matches by "inquiry-subject"
+     * @return list<array{int, PartyMatch}> the inquiry and its match, the strongest first
+     */
+    private static function strongest(array $matches): array
+    {
+        $byRecord = [];
+        foreach ($matches as $subject => $matchesOfSubject) {
+            foreach ($matchesOfSubject as $match) {
+                $record = (int) $subject . '-' . spl_object_id($match->party);
+                if ($match->strength > ($byRecord[$record][1]->strength ?? -1)) {
+                    $byRecord[$record] = [(int) $subject, $match];
                 }
             }
         }
+        usort($byRecord, static fn (array $a, array $b): int => $b[1]->strength <=> $a[1]->strength);
+
+        return $byRecord;
     }
 }
