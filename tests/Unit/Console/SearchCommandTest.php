@@ -209,7 +209,8 @@ final class SearchCommandTest extends ConsoleTestCase
     {
         $this->copyLists(PublishedList::UnitedNations);
 
-        $this->assertSame(2, $this->execute('buscar', ['--empresa' => true], answers: ['Compañía Imaginaria', '']));
+        // without accents: in Windows, Symfony 7.4.0 changes them when the answers do not come from the keyboard
+        $this->assertSame(2, $this->execute('buscar', ['--empresa' => true], answers: ['Imaginaria', '']));
         $this->assertStringNotContainsString('Año en que nació', $this->display);
     }
 
