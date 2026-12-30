@@ -193,8 +193,8 @@ final class ClientsFile
 
         return new Inquiry(
             $this->names($row),
-            $this->value($row, 'rfc'),
-            $this->value($row, 'curp'),
+            $this->id($row, 'rfc'),
+            $this->id($row, 'curp'),
             self::year($this->value($row, 'nacimiento')),
             match (true) {
                 in_array($type, self::PEOPLE, true) => true,
@@ -243,6 +243,18 @@ final class ClientsFile
     private function value(array $row, string $column): string
     {
         return trim(implode(' ', array_map(static fn (int $position): string => $row[$position] ?? '', $this->columns[$column] ?? [])));
+    }
+
+    /**
+     * "N/A", "SIN RFC" and "0" are the same as nothing.
+     *
+     * @param list<string> $row
+     */
+    private function id(array $row, string $column): string
+    {
+        $id = $this->value($row, $column);
+
+        return 1 === preg_match('/[1-9]/', $id) ? $id : '';
     }
 
     /** Only with the century: "31/07/65" can be 1965 or 2065 */

@@ -258,6 +258,17 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringContainsString('Sin coincidencias', $this->display);
     }
 
+    #[TestWith([''])]
+    #[TestWith(['N/A'])]
+    #[TestWith(['SIN RFC'])]
+    #[TestWith(['0'])]
+    public function testAFillerIsNotAnRfc(string $rfc): void
+    {
+        $this->assertSame(0, $this->compare("nombre,rfc\nNadie Conocido Inventado,$rfc\n"));
+        $this->assertStringContainsString('sin RFC NO se busca en las listas del SAT: renglón 2.', $this->display);
+        $this->assertStringNotContainsString('mal escrito', $this->display);
+    }
+
     public function testNothingToCompareIsNotSuccess(): void
     {
         $this->assertSame(1, $this->compare("nombre,rfc\n"));
