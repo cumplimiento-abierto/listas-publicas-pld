@@ -170,7 +170,8 @@ final class ClientsFile
             'CURP mal escrita, así no se encuentra' => $inquiry->hasCurp() && ! MexicanId::isCurp($inquiry->curp),
             'con una sola palabra en el nombre sólo se busca como empresa' => $inquiry->hasOnlyCompanyName(),
             'sin nombre completo, en OFAC y en la ONU sólo se busca por RFC o CURP' => ! $inquiry->hasName(),
-            'fecha de nacimiento que no se entiende, no se usó' => null === $inquiry->birthYear && '' !== $this->value($row, 'nacimiento'),
+            'la fecha de nacimiento no concuerda con el RFC o la CURP, se buscó con las dos' => $inquiry->isAgeContradictory(),
+            'fecha de nacimiento que no se entiende o imposible, no se usó' => null === $inquiry->birthYear && '' !== $this->value($row, 'nacimiento'),
         ]));
     }
 
@@ -183,7 +184,7 @@ final class ClientsFile
     /** Only with the century: "31/07/65" can be 1965 or 2065 */
     private static function year(string $date): ?int
     {
-        $isYear = 1 === preg_match('/(?<!\d)(?:19|20)\d{2}(?!\d)/', $date, $match) && (int) $match[0] <= (int) date('Y');
+        $isYear = 1 === preg_match('/(?<!\d)(?:19|20)\d{2}(?!\d)/', $date, $match) && Inquiry::isPossibleYear((int) $match[0]);
 
         return $isYear ? (int) $match[0] : null;
     }

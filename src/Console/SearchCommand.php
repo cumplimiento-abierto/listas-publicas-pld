@@ -69,6 +69,9 @@ final class SearchCommand extends ListsCommand
         if (! $inquiry->hasName()) {
             self::warn($io, 'falta el nombre completo. En OFAC y en la ONU pocos traen RFC: sin el nombre puede que no lo encuentres.');
         }
+        if ($inquiry->isAgeContradictory()) {
+            self::warn($io, 'el año de nacimiento no concuerda con el RFC o la CURP: uno está mal. Se buscó con los dos.');
+        }
         if ($inquiry->hasOnlyCompanyName()) {
             self::warn($io, 'con una sola palabra sólo se buscó como empresa. Si es una persona, agrega un apellido.');
         }
@@ -130,8 +133,8 @@ final class SearchCommand extends ListsCommand
         if ('' === $year) {
             return null;
         }
-        if (1 !== preg_match('/^(?:19|20)\d{2}$/', $year) || (int) $year > (int) date('Y')) {
-            throw new UsageException("\"$year\" no es un año. Escríbelo con cuatro números, como 1965");
+        if (1 !== preg_match('/^\d{4}$/', $year) || ! Inquiry::isPossibleYear((int) $year)) {
+            throw new UsageException("\"$year\" no puede ser su año de nacimiento. Escríbelo con cuatro números, como 1965");
         }
 
         return (int) $year;

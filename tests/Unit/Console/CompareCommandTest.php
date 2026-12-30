@@ -115,6 +115,15 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame(['PUIJ650731AB1', '', '', '2', 'OFAC, SDN'], array_slice($this->savedRows()[1], 0, 5));
     }
 
+    public function testAFillerDateDoesNotDiscard(): void
+    {
+        $this->assertSame(2, $this->compare("nombre,rfc,nacimiento\nJuan Prueba Inventado,,01/01/1900\nJuan Prueba Inventado,NACI650731AB1,1990\n"));
+
+        $this->assertCount(3, $this->savedRows());
+        $this->assertStringContainsString('fecha de nacimiento que no se entiende o imposible, no se usó: renglón 2.', $this->display);
+        $this->assertStringContainsString('la fecha de nacimiento no concuerda con el RFC o la CURP, se buscó con las dos: renglón 3.', $this->display);
+    }
+
     public function testTheSameRecordIsShownOnce(): void
     {
         $this->compare("nombre,rfc,tipo\nComercializadora Inventada del Norte,CIN010203AB1,Física\nFicticia,FIC010203AB1,\n");
@@ -156,7 +165,7 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringContainsString('sin RFC NO se busca en las listas del SAT: renglón 3.', $this->display);
         $this->assertStringContainsString('con una sola palabra en el nombre sólo se busca como empresa: renglón 3.', $this->display);
         $this->assertStringContainsString('RFC mal escrito, así no se encuentra: renglón 5.', $this->display);
-        $this->assertStringContainsString('fecha de nacimiento que no se entiende, no se usó: renglón 5.', $this->display);
+        $this->assertStringContainsString('fecha de nacimiento que no se entiende o imposible, no se usó: renglón 5.', $this->display);
         $this->assertStringContainsString('CURP mal escrita, así no se encuentra: renglón 6.', $this->display);
         $this->assertStringContainsString('sin nombre completo, en OFAC y en la ONU sólo se busca por RFC o CURP: renglón 6.', $this->display);
     }

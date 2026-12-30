@@ -27,12 +27,12 @@ final class InquiryTest extends TestCase
     #[TestWith(['FIC019999AB1', '', null, [true, false]])]
     public function testWhenItIsNotSureItIsBoth(string $rfc, string $curp, ?bool $isIndividual, array $expected): void
     {
-        $subjects = (new Inquiry('Inventado', $rfc, $curp, 1965, $isIndividual))->subjects();
+        $subjects = (new Inquiry('Inventado', $rfc, $curp, 'ÑAÑA800101AB2' === $rfc ? 1980 : 1965, $isIndividual))->subjects();
 
         $this->assertSame($expected, array_map(static fn (Subject $subject): bool => $subject->isIndividual, $subjects));
         $this->assertSame([$rfc, $curp], [$subjects[0]->rfc, $subjects[0]->curp]);
         foreach ($subjects as $subject) {
-            $this->assertSame($subject->isIndividual ? 1965 : null, $subject->birthYear);
+            $this->assertSame($subject->isIndividual, null !== $subject->birthYear);
         }
     }
 

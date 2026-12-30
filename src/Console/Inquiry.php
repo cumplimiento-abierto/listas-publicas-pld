@@ -16,6 +16,8 @@ use CumplimientoAbierto\ListasPublicasPld\Taxpayer;
  */
 final readonly class Inquiry
 {
+    private const OLDEST = 110;
+
     public function __construct(
         public string $name,
         public string $rfc = '',
@@ -34,12 +36,27 @@ final readonly class Inquiry
     {
         $subjects = [];
         foreach ($this->kinds() as $isIndividual) {
-            // only the first one has them: the same record would be found twice
-            [$rfc, $curp] = [] === $subjects ? [$this->rfc, $this->curp] : [null, null];
-            $subjects[] = new Subject($this->name, $isIndividual, $isIndividual ? $this->birthYear : null, $rfc, $curp);
+            $subjects[] = new Subject($this->name, $isIndividual, $isIndividual ? $this->birthYear : null, $this->rfc, $this->curp);
+            if ($isIndividual && $this->isAgeContradictory()) {
+                $subjects[] = new Subject($this->name, true, null, $this->rfc, $this->curp);
+            }
         }
 
         return $subjects;
+    }
+
+    /** Systems write 1900 when they do not know the date: it would discard the right person */
+    public static function isPossibleYear(int $year): bool
+    {
+        return $year <= (int) date('Y') && $year >= (int) date('Y') - self::OLDEST;
+    }
+
+    /** One of them is wrong, and there is no way to know which one */
+    public function isAgeContradictory(): bool
+    {
+        $years = [...MexicanId::birthYears($this->rfc), ...MexicanId::birthYears($this->curp)];
+
+        return null !== $this->birthYear && [] !== $years && ! in_array($this->birthYear, $years, true);
     }
 
     /** One that identifies somebody, even if it is badly written: it is compared as it is */

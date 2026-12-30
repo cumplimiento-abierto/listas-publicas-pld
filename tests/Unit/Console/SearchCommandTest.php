@@ -78,6 +78,18 @@ final class SearchCommandTest extends ConsoleTestCase
         $this->assertStringNotContainsString('Agrega --todas', $this->display);
     }
 
+    #[TestWith(['Juan Prueba Inventado NACI650731AB1', '1990'])]
+    #[TestWith(['Juan Prueba Inventado NACI900731AB1', '1965'])]
+    public function testWhenTheYearsDoNotAgreeNobodyIsDiscarded(string $text, string $year): void
+    {
+        $this->copyLists(PublishedList::OfacSdn);
+
+        $this->assertSame(2, $this->search($text, ['--nacimiento' => $year]));
+        $this->assertStringContainsString('1 coincidencia en 1 lista.', $this->display);
+        $this->assertStringContainsString('el año de nacimiento no concuerda con el RFC o la CURP', $this->display);
+        $this->assertStringNotContainsString('descartada', $this->display);
+    }
+
     public function testSaysWhereItDidNotLook(): void
     {
         $this->copyLists(...array_slice(PublishedList::cases(), 1));
@@ -170,8 +182,9 @@ final class SearchCommandTest extends ConsoleTestCase
     #[TestWith(['', [], 'Escribe el nombre'])]
     #[TestWith(['PUIJ65073 Juan Prueba', [], '"PUIJ65073" no es un RFC ni una CURP'])]
     #[TestWith(['PUIJ650731AB1 FIC010203AB1', [], 'Busca a uno por uno'])]
-    #[TestWith(['Juan Prueba', ['--nacimiento' => '65'], '"65" no es un año'])]
-    #[TestWith(['Juan Prueba', ['--nacimiento' => '2099'], '"2099" no es un año'])]
+    #[TestWith(['Juan Prueba', ['--nacimiento' => '65'], '"65" no puede ser'])]
+    #[TestWith(['Juan Prueba', ['--nacimiento' => '1900'], '"1900" no puede ser'])]
+    #[TestWith(['Juan Prueba', ['--nacimiento' => '2099'], '"2099" no puede ser'])]
     #[TestWith(['PUIJ650731AB1', ['--empresa' => true], 'quita --empresa'])]
     #[TestWith(['Inventada', ['--empresa' => true, '--nacimiento' => '1965'], 'quita --empresa'])]
     public function testExplainsWhatIsWrong(string $text, array $options, string $message): void
