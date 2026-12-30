@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit\Console;
 
+use CumplimientoAbierto\ListasPublicasPld\Console\ListasPld;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
 use CumplimientoAbierto\ListasPublicasPld\SatPublicationPage;
 use GuzzleHttp\Exception\ConnectException;
@@ -101,7 +102,7 @@ final class DownloadCommandTest extends ConsoleTestCase
         $answers = [$list->url() => new Response(200, [], $header . $row)];
 
         $this->assertSame(1, $this->execute('descargar', ['listas' => [$list->value]], $this->clientFor($answers)));
-        $this->assertStringContainsString("corre: listas-pld descargar 69-no-localizados --carpeta=\"{$this->folder}\" --aceptar-reducida", $this->display);
+        $this->assertStringContainsString('corre: ' . ListasPld::COMMAND . " descargar 69-no-localizados --carpeta=\"{$this->folder}\" --aceptar-reducida", $this->display);
 
         $answers = [$list->url() => new Response(200, [], $header . $row)];
         $this->assertSame(0, $this->execute('descargar', ['listas' => [$list->value], '--aceptar-reducida' => true], $this->clientFor($answers)));

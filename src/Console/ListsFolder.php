@@ -78,7 +78,7 @@ final class ListsFolder
     {
         $folder = self::DEFAULT === $this->path ? [] : ["--carpeta=\"{$this->path}\""];
 
-        return implode(' ', ['listas-pld descargar', ...array_column($lists, 'value'), ...$folder]);
+        return implode(' ', [ListasPld::COMMAND . ' descargar', ...array_column($lists, 'value'), ...$folder]);
     }
 
     /** @return array<string, DownloadedList> as ListDownloader::downloadAll() takes them */

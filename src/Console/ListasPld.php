@@ -9,12 +9,16 @@ use GuzzleHttp\ClientInterface;
 use Symfony\Component\Console\Application;
 
 /**
- * What bin/listas-pld runs. Only its commands, their options and their exit codes are public.
+ * What bin/listas-pld runs. Only its commands, their options, their exit codes and the columns of
+ * the matches are public.
  *
  * @internal
  */
 final class ListasPld extends Application
 {
+    /** As Composer installs it, so that what the messages say can be copied */
+    public const COMMAND = 'vendor' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'listas-pld';
+
     /** @param ClientInterface|null $client only for the tests */
     public function __construct(?ClientInterface $client = null)
     {

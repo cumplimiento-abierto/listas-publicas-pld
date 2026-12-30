@@ -25,8 +25,8 @@ final class SearchCommand extends ListsCommand
         $this->addOption('nacimiento', null, InputOption::VALUE_REQUIRED, 'Año en que nació');
         $this->addOption('empresa', null, InputOption::VALUE_NONE, 'Es una empresa. Si no se sabe, busca de las dos formas');
         $this->addSearchOptions();
-        $this->setHelp("Ejemplo:\n  <info>listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1</info>\n\n"
-            . "Si el RFC lleva &, corre sólo <info>listas-pld buscar</info> y escríbelo cuando lo pida: la terminal cortaría la orden ahí.\n\n" . self::listsHelp());
+        $this->setHelp('Ejemplo:' . "\n  <info>" . OutputFormatter::escape(ListasPld::COMMAND) . " buscar Juan Antonio Prueba Inventado PUIJ650731AB1</info>\n\n"
+            . "Si el RFC lleva &, corre sólo <info>buscar</info>, sin datos, y escríbelo cuando lo pida: la terminal cortaría la orden ahí.\n\n" . self::listsHelp());
     }
 
     protected function perform(InputInterface $input, SymfonyStyle $io): int
@@ -92,7 +92,7 @@ final class SearchCommand extends ListsCommand
         if ('' === $text) {
             // what is written here does not stay in the history of the terminal
             $text = self::text($io->ask('Nombre completo')) . ' ' . self::text($io->ask('RFC o CURP'));
-            $year = $year ?: self::text($io->ask('Año en que nació'));
+            $year = $year ?: (true === $input->getOption('empresa') ? '' : self::text($io->ask('Año en que nació')));
         }
 
         // the Ñ copied from a PDF or from macOS can come as an N and a tilde
@@ -102,7 +102,7 @@ final class SearchCommand extends ListsCommand
         // after a space, the last three can be a name: "PUIJ650731 Ana"
         [$text, $rfcs] = self::take('/(?<![\w&])[A-ZÑ&]{3,4}[ -]?\d{6}(?:-?| (?=[A-Z]*\d))[A-Z0-9]{3}(?![\w&])/iu', $text);
         if (count($curps) > 1 || count($rfcs) > 1) {
-            throw new UsageException('Busca a uno por uno: escribe un solo RFC y una sola CURP. Para muchos usa: listas-pld comparar');
+            throw new UsageException('Busca a uno por uno: escribe un solo RFC y una sola CURP. Para muchos usa comparar');
         }
         // a number alone can be the name of a company
         if (1 === preg_match('/(?=\S*\pL)\S*\d{5,}\S*/u', $text, $match)) {

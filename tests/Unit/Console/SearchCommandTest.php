@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit\Console;
 
+use CumplimientoAbierto\ListasPublicasPld\Console\ListasPld;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
 use PHPUnit\Framework\Attributes\TestWith;
 
@@ -187,7 +188,7 @@ final class SearchCommandTest extends ConsoleTestCase
         $this->assertStringNotContainsString('no has descargado', $this->display);
 
         $this->assertSame(1, $this->search('Juan Prueba Inventado', ['--lista' => ['69-b', 'onu']]));
-        $this->assertStringContainsString('Falta descargar SAT 69-B. Corre: listas-pld descargar 69-b', $this->display);
+        $this->assertStringContainsString('Falta descargar SAT 69-B. Corre: ' . ListasPld::COMMAND . ' descargar 69-b', $this->display);
     }
 
     public function testAsksForWhatWasNotWritten(): void
@@ -198,6 +199,14 @@ final class SearchCommandTest extends ConsoleTestCase
 
         $this->assertSame(2, $code);
         $this->assertStringContainsString('fuerza 5 de 10', $this->display);
+    }
+
+    public function testDoesNotAskACompanyWhenItWasBorn(): void
+    {
+        $this->copyLists(PublishedList::UnitedNations);
+
+        $this->assertSame(2, $this->execute('buscar', ['--empresa' => true], answers: ['Compañía Imaginaria', '']));
+        $this->assertStringNotContainsString('Año en que nació', $this->display);
     }
 
     /** @param array<string, mixed> $options */
@@ -240,7 +249,7 @@ final class SearchCommandTest extends ConsoleTestCase
     public function testWithoutLists(): void
     {
         $this->assertSame(1, $this->search('Juan Prueba Inventado'));
-        $this->assertStringContainsString('Corre primero: listas-pld descargar', $this->display);
+        $this->assertStringContainsString('Corre primero: ' . ListasPld::COMMAND . ' descargar', $this->display);
     }
 
     public function testWhatComesFromAListDoesNotReachTheTerminalAsIs(): void

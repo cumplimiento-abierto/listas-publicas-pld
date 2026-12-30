@@ -49,29 +49,41 @@ composer require cumplimiento-abierto/listas-publicas-pld
 
 ## Desde la terminal
 
-Sin escribir código, con `vendor/bin/listas-pld`:
+Sin escribir código:
 
 ```shell
-listas-pld descargar
-listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1
-listas-pld comparar clientes.csv
+vendor/bin/listas-pld descargar
+vendor/bin/listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1
+vendor/bin/listas-pld comparar clientes.csv
 ```
 
+En el símbolo del sistema de Windows, escribe `vendor\bin\listas-pld`.
+
 Las listas se guardan en la carpeta `listas`; cámbiala con `--carpeta`. Para limitar las listas, usa sus nombres:
-`descargar 69-b onu`, `buscar ... --lista=69-b`. Los ves todos con `listas-pld help descargar`.
+`descargar 69-b onu`, `buscar ... --lista=69-b`. Los ves todos con `vendor/bin/listas-pld help descargar`.
 
 - **`descargar`** es lo único que usa internet. La siguiente vez sólo baja lo que cambió, y toma las direcciones vigentes de la
   página del SAT.
-- **`buscar`** reconoce solo el RFC y la CURP; lo demás es el nombre. **Da los dos, RFC y nombre:** las del SAT se buscan por RFC,
-  y en las de OFAC y la ONU casi nadie lo trae. Ayuda también `--nacimiento=1965`. Sin nada, te pide los datos, y así no quedan en
-  el historial de la terminal. Hazlo así si el RFC lleva `&`: la terminal cortaría la orden ahí.
-- **`comparar`** lee un CSV de Excel con las columnas `nombre`, `rfc`, `curp`, `nacimiento` y `tipo` (física o moral). Basta con
-  `nombre` o `rfc`. Guarda las coincidencias en `clientes-coincidencias.csv`, con todas tus columnas, y dice qué renglones no pudo
-  comparar.
+- **`buscar`** reconoce por su cuenta el RFC y la CURP; lo demás es el nombre. **Da los dos, RFC y nombre:** las del SAT se buscan
+  por RFC, y en las de OFAC y la ONU casi nadie lo trae. Ayuda también `--nacimiento=1965`. Sin nada, te pide los datos, y así no
+  quedan en el historial de la terminal. Hazlo así si el RFC lleva `&`: la terminal cortaría la orden ahí.
+- **`comparar`** lee un CSV de Excel con las columnas `nombre`, `apellidos`, `razón social`, `rfc`, `curp`, `nacimiento` y `tipo`
+  (física o moral). Basta con el nombre o el RFC. Dice qué columnas usó y qué renglones no pudo comparar.
 - Quien se llama igual pero nació en otro año sólo se cuenta. Para verlo, agrega `--todas`.
+- **Lee los avisos:** ahí dice en qué listas no se buscó y qué datos parecen mal escritos.
 
-Para programarlo, el código de salida es 0 si terminó sin coincidencias, 2 si hay coincidencias por revisar y 1 si algo no se pudo
-hacer. Agrega `--no-interaction`, y `--reemplazar` si `comparar` debe escribir sobre el archivo anterior.
+`comparar` guarda las coincidencias en `clientes-coincidencias.csv`. Después de tus columnas van `Renglón`, `Lista`, `Fecha de la
+lista`, `Coincide por`, `Fuerza`, `Nombre en la lista`, `También conocido como`, `RFC en la lista`, `Nacimiento en la lista`,
+`Situación`, `Desde`, `Registro` y `Ficha oficial`. Si algún día hay más, irán al final.
+
+Para programarlo, usa la ruta completa en `--carpeta` y agrega `--no-interaction`. Si `comparar` debe escribir sobre el archivo
+anterior, agrega `--reemplazar`; sin coincidencias, el anterior se queda. El código de salida es:
+
+| Código | `buscar` y `comparar`                                    | `descargar`                        |
+|--------|----------------------------------------------------------|------------------------------------|
+| 0      | Sin coincidencias en las listas que descargaste          | Todas las que pediste están al día |
+| 1      | Sin coincidencias, pero algo no se pudo leer ni comparar | Alguna falló                       |
+| 2      | Hay coincidencias por revisar                            | -                                  |
 
 ## Descargar
 
