@@ -30,6 +30,15 @@ final class ClientsFile
 
     private const COMPANIES = ['empresa', 'personamoral', 'moral', 'pm', 'm'];
 
+    /** Two-byte letters and punctuation that nobody writes in Windows-1252, such as "Ã±" */
+    private const ONLY_IN_UTF8 = '/[\xC2-\xC5][\x80-\xBF]|\xE2\x80[\x80-\xBF]/';
+
+    private const UTF8_CHARACTERS = '/((?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]'
+        . '|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++)|./s';
+
+    /** What is left of an accent when another system read it wrong: "Pe�a", "PeÃ±a" and "Pe¤a", the one of MS-DOS */
+    private const DAMAGED = '/\x{FFFD}|Ã[^A-Za-z\s]|[¤¥¢£‚]/u';
+
     public readonly string $separator;
 
     /** @var list<string> */
@@ -54,22 +63,27 @@ final class ClientsFile
         if (false === $text) {
             throw new UsageException("No se pudo abrir \"$path\"");
         }
-        $text = self::toUtf8($text);
+        if (str_starts_with($text, "\xFF\xFE") || str_starts_with($text, "\xFE\xFF")) {
+            $text = mb_convert_encoding($text, 'UTF-8', 'UTF-16');
+        }
+        $text = str_starts_with($text, "\u{FEFF}") ? substr($text, 3) : $text;
+        $isUtf8 = mb_check_encoding($text, 'UTF-8') || 1 === preg_match(self::ONLY_IN_UTF8, $text);
 
         $this->separator = self::separatorOf($text);
         $rows = iterator_to_array(self::parse($text, $this->separator), false);
-        $this->header = array_shift($rows) ?? [];
+        $this->header = self::decode(array_shift($rows) ?? [], $isUtf8);
         $this->columns = self::columnsOf($this->header);
         if (! isset($this->columns['nombre']) && ! isset($this->columns['rfc']) && ! isset($this->columns['curp'])) {
             throw new UsageException("\"$path\" no tiene una columna que se llame \"nombre\" ni \"rfc\". Tiene: " . (implode(', ', $this->header) ?: 'ninguna'));
         }
 
         $kept = $inquiries = $problems = [];
-        foreach ($rows as $index => $row) {
-            if ('' === implode('', $row)) {
+        foreach ($rows as $index => $raw) {
+            if ('' === implode('', $raw)) {
                 continue;
             }
             $number = $index + 2;
+            $row = self::decode($raw, $isUtf8);
             $kept[$number] = $row;
             if ('' !== implode('', array_slice($row, count($this->header)))) {
                 $problems['NO se comparó lo que trae más columnas que el encabezado'][] = $number;
@@ -82,6 +96,9 @@ final class ClientsFile
                 continue;
             }
             $inquiries[$number] = $inquiry;
+            if ($this->isDamaged($raw, $row, $isUtf8)) {
+                $problems['con letras dañadas, así puede que no se encuentre'][] = $number;
+            }
             foreach ($this->problemsOf($inquiry, $row) as $problem) {
                 $problems[$problem][] = $number;
             }
@@ -148,15 +165,38 @@ final class ClientsFile
         return $isYear ? (int) $match[0] : null;
     }
 
-    private static function toUtf8(string $text): string
+    /**
+     * In a UTF-8 file only the bytes that are not UTF-8 are converted: one wrong letter must not change the names of everybody.
+     *
+     * @param list<string> $row
+     * @return list<string>
+     */
+    private static function decode(array $row, bool $isUtf8): array
     {
-        if (str_starts_with($text, "\xFF\xFE") || str_starts_with($text, "\xFE\xFF")) {
-            $text = mb_convert_encoding($text, 'UTF-8', 'UTF-16');
-        } elseif (! mb_check_encoding($text, 'UTF-8')) {
-            $text = mb_convert_encoding($text, 'UTF-8', 'Windows-1252');
+        return array_map(static fn (string $value): string => match (true) {
+            ! $isUtf8 => mb_convert_encoding($value, 'UTF-8', 'Windows-1252'),
+            mb_check_encoding($value, 'UTF-8') => $value,
+            default => (string) preg_replace_callback(
+                self::UTF8_CHARACTERS,
+                static fn (array $match): string => isset($match[1]) ? $match[0] : mb_convert_encoding($match[0], 'UTF-8', 'Windows-1252'),
+                $value,
+            ),
+        }, $row);
+    }
+
+    /**
+     * @param list<string> $raw
+     * @param list<string> $row
+     */
+    private function isDamaged(array $raw, array $row, bool $isUtf8): bool
+    {
+        foreach (array_merge(...array_values($this->columns)) as $position) {
+            if (($isUtf8 && ! mb_check_encoding($raw[$position] ?? '', 'UTF-8')) || 1 === preg_match(self::DAMAGED, $row[$position] ?? '')) {
+                return true;
+            }
         }
 
-        return str_starts_with($text, "\u{FEFF}") ? substr($text, 3) : $text;
+        return false;
     }
 
     /** The one that finds more known columns in the header */

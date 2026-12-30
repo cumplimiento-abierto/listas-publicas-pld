@@ -65,6 +65,33 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringContainsString('Columnas usadas: Razón social, RFC, Año de nacimiento.', $this->display);
     }
 
+    #[TestWith(["Otro Conocido\xC3"])]
+    #[TestWith(["Otro Conocido\xF1 Pe\xC3\xB1a"])]
+    public function testAWrongLetterDoesNotHideTheOthers(string $damaged): void
+    {
+        $this->assertSame(2, $this->compare("nombre,rfc\n$damaged,NACI800101AB1\nCompañía Imaginaria,\nNúñez,ÑAÑA800101AB2\n"));
+
+        $this->assertSame(['4', '3'], array_column(array_slice($this->savedRows(), 1), 2));
+        $this->assertStringContainsString('con letras dañadas, así puede que no se encuentre: renglón 2.', $this->display);
+    }
+
+    #[TestWith(["nombre\nCompa\xA4\xA1a Imaginaria\n"])]
+    #[TestWith(["nombre\nCompaÃ±Ã­a Imaginaria\n"])]
+    #[TestWith(["nombre\nCompa\u{FFFD}\u{FFFD}a Imaginaria\n"])]
+    public function testWarnsAboutWhatAnotherSystemDamaged(string $csv): void
+    {
+        $this->compare($csv);
+
+        $this->assertStringContainsString('con letras dañadas, así puede que no se encuentre: renglón 2.', $this->display);
+    }
+
+    public function testCapitalLettersBeforeAQuotationMarkOfWindows(): void
+    {
+        $this->assertSame(2, $this->compare("nombre;rfc\n\x93N\xDA\xD1EZ \xD1AND\xDA\x94;\xD1A\xD1A800101AB2\n"));
+        $this->assertSame('“NÚÑEZ ÑANDÚ”', $this->savedRows(';')[1][0]);
+        $this->assertStringNotContainsString('dañadas', $this->display);
+    }
+
     public function testARowCanHaveFewerColumns(): void
     {
         $this->compare("rfc,nota,otra\nPUIJ650731AB1\n");
