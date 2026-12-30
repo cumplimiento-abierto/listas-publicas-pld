@@ -38,6 +38,14 @@ final class SearchCommandTest extends ConsoleTestCase
         $this->assertMatchesRegularExpression('/Mism[oa] (RFC|CURP)/', $this->display);
     }
 
+    public function testAPersonWhoseRfcLostItsFirstLetterIsStillFoundByName(): void
+    {
+        $this->copyLists(PublishedList::OfacSdn);
+
+        $this->assertSame(2, $this->search('Juan Prueba Inventado UIJ650731AB1'));
+        $this->assertStringContainsString('Mismas palabras', $this->display);
+    }
+
     #[TestWith(['ÑAÑA800101AB2', 'NÚÑEZ ÑANDÚ INVENTADO'])]
     #[TestWith(['D&I020304CD3 Datos', 'DATOS & INVENTOS'])]
     public function testRecognizesTheRfcWithOtherLetters(string $text, string $name): void

@@ -68,23 +68,24 @@ final readonly class Inquiry
     /** One word, of somebody who could be a person: as a person it was not looked for by name */
     public function hasOnlyCompanyName(): bool
     {
-        return $this->hasName() && in_array(true, $this->kinds(), true) && count(NameWords::of($this->name, true)) < 2;
+        $isCompany = MexicanId::isRfc($this->rfc) && 12 === mb_strlen(MexicanId::normalize($this->rfc));
+
+        return ! $isCompany && $this->hasName() && in_array(true, $this->kinds(), true) && count(NameWords::of($this->name, true)) < 2;
     }
 
-    /** @return non-empty-list<bool> whether it is a person. The person is always the first one, because it has the CURP */
+    /**
+     * The RFC of a company is not enough to know that it is one: it is also the one of a person without its first letter.
+     *
+     * @return non-empty-list<bool> whether it is a person. The person is always the first one, because it has the CURP
+     */
     private function kinds(): array
     {
-        $isIndividual = [$this->isIndividual];
-        if (MexicanId::isRfc($this->rfc)) {
-            $isIndividual[] = 13 === mb_strlen(MexicanId::normalize($this->rfc));
-        }
-        if (MexicanId::isCurp($this->curp)) {
-            $isIndividual[] = true;
-        }
+        $rfcLength = MexicanId::isRfc($this->rfc) ? mb_strlen(MexicanId::normalize($this->rfc)) : 0;
+        $couldBePerson = true === $this->isIndividual || 13 === $rfcLength || MexicanId::isCurp($this->curp);
 
-        return match ([in_array(true, $isIndividual, true), in_array(false, $isIndividual, true)]) {
-            [true, false] => [true],
-            [false, true] => [false],
+        return match (true) {
+            $couldBePerson && false !== $this->isIndividual && 12 !== $rfcLength => [true],
+            ! $couldBePerson && false === $this->isIndividual => [false],
             default => [true, false],
         };
     }

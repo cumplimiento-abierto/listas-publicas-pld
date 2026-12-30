@@ -17,10 +17,11 @@ final class InquiryTest extends TestCase
     #[TestWith(['', '', false, [false]])]
     #[TestWith(['PUIJ650731AB1', '', null, [true]])]
     #[TestWith(['ÑAÑA800101AB2', '', null, [true]])]
-    #[TestWith(['FIC010203AB1', '', null, [false]])]
-    #[TestWith(['ÑIC010203AB1', '', null, [false]])]
+    #[TestWith(['FIC010203AB1', '', null, [true, false]])]
+    #[TestWith(['FIC010203AB1', '', false, [false]])]
     #[TestWith(['', 'PUIJ650731HSLRNN09', null, [true]])]
     #[TestWith(['FIC010203AB1', 'PUIJ650731HSLRNN09', null, [true, false]])] // they do not agree
+    #[TestWith(['FIC010203AB1', '', true, [true, false]])]
     #[TestWith(['PUIJ650731AB1', '', false, [true, false]])]
     #[TestWith(['XAXX010101000', '', null, [true, false]])]
     #[TestWith(['FIC019999AB1', '', null, [true, false]])]
@@ -35,6 +36,8 @@ final class InquiryTest extends TestCase
         }
     }
 
+    #[TestWith(['Inventada', null, true, false, 'FIC010203AB1'])]
+    #[TestWith(['Inventada', null, false, false, 'PUIJ650731AB1'])]
     #[TestWith(['Juan Prueba', null, true, false])]
     #[TestWith(['Juan Prueba', true, true, false])]
     #[TestWith(['Juan', true, false, false])]
@@ -42,9 +45,9 @@ final class InquiryTest extends TestCase
     #[TestWith(['Inventada', null, true, true])]
     #[TestWith(['S.A. de C.V.', false, false, false])]
     #[TestWith(['', null, false, false])]
-    public function testHasName(string $name, ?bool $isIndividual, bool $hasName, bool $hasOnlyCompanyName): void
+    public function testHasName(string $name, ?bool $isIndividual, bool $hasName, bool $hasOnlyCompanyName, string $rfc = ''): void
     {
-        $inquiry = new Inquiry($name, isIndividual: $isIndividual);
+        $inquiry = new Inquiry($name, $rfc, isIndividual: $isIndividual);
 
         $this->assertSame([$hasName, $hasOnlyCompanyName], [$inquiry->hasName(), $inquiry->hasOnlyCompanyName()]);
     }
