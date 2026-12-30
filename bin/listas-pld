@@ -7,4 +7,10 @@ use CumplimientoAbierto\ListasPublicasPld\Console\ListasPld;
 
 require $_composer_autoload_path ?? __DIR__ . '/../vendor/autoload.php';
 
+// 50,000 clients do not fit in the 128 MB that PHP has by default
+$limit = ini_parse_quantity((string) ini_get('memory_limit'));
+if ($limit > 0 && $limit < 1024 ** 3) {
+    ini_set('memory_limit', '1G');
+}
+
 exit((new ListasPld())->run());

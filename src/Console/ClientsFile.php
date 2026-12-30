@@ -42,6 +42,8 @@ final class ClientsFile
     /** What is left of an accent when another system read it wrong: "Pe�a", "PeÃ±a" and "Pe¤a", the one of MS-DOS */
     private const DAMAGED = '/\x{FFFD}|Ã[^A-Za-z\s]|[¤¥¢£‚]/u';
 
+    private static ?Transliterator $transliterator = null;
+
     public readonly string $separator;
 
     /** @var list<string> */
@@ -302,7 +304,8 @@ final class ClientsFile
     /** "Año de nacimiento" => "anodenacimiento" */
     private static function key(string $text): string
     {
-        $text = Transliterator::create('NFC; Latin-ASCII; Any-Lower')?->transliterate($text);
+        self::$transliterator ??= Transliterator::create('NFC; Latin-ASCII; Any-Lower');
+        $text = self::$transliterator?->transliterate($text);
 
         return (string) preg_replace('/[^a-z]/', '', (string) $text);
     }

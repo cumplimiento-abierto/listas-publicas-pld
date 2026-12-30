@@ -18,6 +18,14 @@ final readonly class Inquiry
 {
     private const OLDEST = 110;
 
+    /** @var non-empty-list<bool> whether it is a person */
+    private array $kinds;
+
+    /** Of the longest name, as a person and as a company */
+    private int $personWords;
+
+    private int $companyWords;
+
     /** @param list<string> $names all of them are looked for, such as the name of a branch and the one of its company */
     public function __construct(
         public array $names,
@@ -26,6 +34,9 @@ final readonly class Inquiry
         public ?int $birthYear = null,
         public ?bool $isIndividual = null,
     ) {
+        $this->kinds = $this->kinds();
+        $this->personWords = $this->longestName(true);
+        $this->companyWords = $this->longestName(false);
     }
 
     /**
@@ -37,7 +48,7 @@ final readonly class Inquiry
     {
         $subjects = [];
         foreach ($this->names ?: [''] as $name) {
-            foreach ($this->kinds() as $isIndividual) {
+            foreach ($this->kinds as $isIndividual) {
                 $subjects[] = new Subject($name, $isIndividual, $isIndividual ? $this->birthYear : null, $this->rfc, $this->curp);
                 if ($isIndividual && $this->isAgeContradictory()) {
                     $subjects[] = new Subject($name, true, null, $this->rfc, $this->curp);
@@ -76,13 +87,7 @@ final readonly class Inquiry
     /** A person needs two words, such as a name and a surname. A company can have only one */
     public function hasName(): bool
     {
-        foreach ($this->kinds() as $isIndividual) {
-            if ($this->longestName($isIndividual) >= ($isIndividual ? 2 : 1)) {
-                return true;
-            }
-        }
-
-        return false;
+        return ($this->personWords >= 2 && in_array(true, $this->kinds, true)) || ($this->companyWords >= 1 && in_array(false, $this->kinds, true));
     }
 
     public function hasWrongId(): bool
@@ -95,7 +100,7 @@ final readonly class Inquiry
     {
         $isCompany = MexicanId::isRfc($this->rfc) && 12 === mb_strlen(MexicanId::normalize($this->rfc));
 
-        return ! $isCompany && $this->hasName() && in_array(true, $this->kinds(), true) && $this->longestName(true) < 2;
+        return ! $isCompany && $this->hasName() && in_array(true, $this->kinds, true) && $this->personWords < 2;
     }
 
     /** In words */
