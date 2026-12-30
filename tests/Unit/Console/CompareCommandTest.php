@@ -322,6 +322,19 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame(["'@SUM(A1)", '-', '', 'texto'], array_slice($rows[3], 1, 4));
     }
 
+    #[TestWith(['hola;=cmd|x', "hola;'=cmd|x"])]
+    #[TestWith(['hola, "@SUM(A1)"', "hola,' \"@SUM(A1)\""])]
+    #[TestWith(["\u{200B}=cmd|x", "'\u{200B}=cmd|x"])]
+    #[TestWith(["\u{A0}-cmd|x", "'\u{A0}-cmd|x"])]
+    #[TestWith(['a=b; c@d.example', 'a=b; c@d.example'])]
+    #[TestWith(['Calle 1, -2 y +3', 'Calle 1, -2 y +3'])]
+    public function testNorAfterAnotherSeparator(string $note, string $expected): void
+    {
+        $this->compare("rfc,nota\nPUIJ650731AB1,\"" . str_replace('"', '""', $note) . "\"\n");
+
+        $this->assertSame($expected, $this->savedRows()[1][1]);
+    }
+
     #[TestWith(["cliente,telefono\nJuan,55\n", 'no tiene una columna que se llame "nombre" ni "rfc". Tiene: cliente, telefono'])]
     #[TestWith(['', 'Tiene: ninguna'])]
     public function testAFileWithoutTheColumns(string $csv, string $message): void
