@@ -280,6 +280,16 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringEqualsFile($path, "rfc\nPUIJ650731AB1\n");
     }
 
+    #[TestWith(['ofac-sdn.xml'])]
+    #[TestWith(['69-Firmes.csv'])]
+    #[TestWith(['estado.dat'])]
+    public function testDoesNotReplaceAList(string $name): void
+    {
+        $this->assertSame(1, $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/$name", '--reemplazar' => true]));
+        $this->assertStringContainsString('es de las listas: guarda las coincidencias con otro nombre', $this->display);
+        $this->assertFileEquals(self::filePath('ofac.xml'), "{$this->folder}/ofac-sdn.xml");
+    }
+
     public function testAnotherDestination(): void
     {
         $this->assertSame(2, $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/revisar.csv"]));

@@ -62,6 +62,14 @@ final class ListsFolder
         return is_file($this->pathOf($list));
     }
 
+    /** Whether a file is, or would be, one of the lists or the state */
+    public function owns(string $file): bool
+    {
+        $names = [self::STATE, ...array_map(static fn (PublishedList $list): string => $list->fileName(), PublishedList::cases())];
+
+        return realpath(dirname($file)) === realpath($this->path) && in_array(strtolower(basename($file)), $names, true);
+    }
+
     /** What to run to have these lists here, or all of them */
     public function downloadCommand(PublishedList ...$lists): string
     {

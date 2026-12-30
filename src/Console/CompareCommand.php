@@ -32,6 +32,9 @@ final class CompareCommand extends ListsCommand
         $folder = self::folder($input);
         $lists = self::listsToSearch($input, $folder);
         $clients = new ClientsFile($path);
+        if ($folder->owns($destination)) {
+            throw new UsageException("\"$destination\" es de las listas: guarda las coincidencias con otro nombre");
+        }
         self::checkDestination($io, $destination, $path, true === $input->getOption('reemplazar'));
 
         $io->writeln('Columnas usadas: ' . OutputFormatter::escape(Text::clean(implode(', ', $clients->usedColumns()))) . '.');
