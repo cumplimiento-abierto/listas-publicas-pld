@@ -124,18 +124,19 @@ jobs:
 
   tests:
     name: Test on PHP ${{ matrix.php-version }} (${{ matrix.os }}, ${{ matrix.dependencies }})
-    runs-on: "${{ matrix.os }}-latest"
+    runs-on: "${{ matrix.os }}"
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: ['ubuntu']
+        os: ['ubuntu-latest']
         php-version: ['8.3', '8.4', '8.5', '8.6']
         dependencies: ['highest']
         include:
-          - { os: 'ubuntu', php-version: '8.3', dependencies: 'lowest' }
-          - { os: 'windows', php-version: '8.4', dependencies: 'highest' }
-          - { os: 'macos', php-version: '8.4', dependencies: 'highest' }
+          - { os: 'ubuntu-latest', php-version: '8.3', dependencies: 'lowest' }
+          - { os: 'windows-latest', php-version: '8.4', dependencies: 'highest' }
+          # macos-latest (arm64) may wait for hours and be cancelled. Go back to it when setup-php drops Intel
+          - { os: 'macos-15-intel', php-version: '8.4', dependencies: 'highest' }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
