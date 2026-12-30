@@ -6,6 +6,7 @@ namespace CumplimientoAbierto\ListasPublicasPld\Console;
 
 use CumplimientoAbierto\ListasPublicasPld\ListedParty;
 use CumplimientoAbierto\ListasPublicasPld\MexicanId;
+use Normalizer;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Input\InputArgument;
@@ -96,14 +97,21 @@ final class SearchCommand extends ListsCommand
             $year = $year ?: self::text($io->ask('Año en que nació'));
         }
 
+        // the Ñ copied from a PDF or from macOS can come as an N and a tilde
+        $normalized = Normalizer::normalize($text);
+        $text = is_string($normalized) ? $normalized : $text;
         [$text, $curps] = self::take('/(?<![\w&])[A-Z]{4}[ -]?\d{6}[ -]?[HMX][A-Z]{5}[ -]?[A-Z0-9]\d(?![\w&])/iu', $text);
-        [$text, $rfcs] = self::take('/(?<![\w&])[A-ZÑ&]{3,4}[ -]?\d{6}[ -]?[A-Z0-9]{3}(?![\w&])/iu', $text);
+        // after a space, the last three can be a name: "PUIJ650731 Ana"
+        [$text, $rfcs] = self::take('/(?<![\w&])[A-ZÑ&]{3,4}[ -]?\d{6}(?:-?| (?=[A-Z]*\d))[A-Z0-9]{3}(?![\w&])/iu', $text);
         if (count($curps) > 1 || count($rfcs) > 1) {
             throw new UsageException('Busca a uno por uno: escribe un solo RFC y una sola CURP. Para muchos usa: listas-pld comparar');
         }
         // a number alone can be the name of a company
         if (1 === preg_match('/(?=\S*\pL)\S*\d{5,}\S*/u', $text, $match)) {
-            throw new UsageException("\"$match[0]\" no es un RFC ni una CURP: revisa que esté completo");
+            throw new UsageException("\"$match[0]\" no es un RFC ni una CURP: revisa que esté completo y sin espacios");
+        }
+        if ([] !== $rfcs || [] !== $curps) {
+            $text = (string) preg_replace('/(?<![\w.])(?:R\.?F\.?C|C\.?U\.?R\.?P)(?!\w)[.:]*/iu', ' ', $text);
         }
 
         $isCompany = true === $input->getOption('empresa');

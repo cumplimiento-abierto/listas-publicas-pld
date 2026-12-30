@@ -28,6 +28,7 @@ final class SearchCommandTest extends ConsoleTestCase
     #[TestWith(['PUIJ650731AB1 Juan Prueba Inventado'])]
     #[TestWith(['Juan Prueba Inventado puij-650731-ab1'])]
     #[TestWith(['PUIJ 650731 AB1'])]
+    #[TestWith(['PUIJ650731 AB1'])]
     #[TestWith(['Juan PUIJ650731HSLRNN09 Prueba Inventado'])]
     #[TestWith(['Otro Nombre Distinto PUIJ650731HSLRNN09 PUIJ650731AB1'])]
     public function testRecognizesTheIdsAnywhere(string $text): void
@@ -36,6 +37,24 @@ final class SearchCommandTest extends ConsoleTestCase
 
         $this->assertSame(2, $this->search($text));
         $this->assertMatchesRegularExpression('/Mism[oa] (RFC|CURP)/', $this->display);
+    }
+
+    #[TestWith(['Juan Prueba RFC: NACI650731AB1'])]
+    #[TestWith(['R.F.C. NACI650731AB1 Juan Prueba'])]
+    #[TestWith(['Juan Prueba CURP:NACI650731HSLRNN09 rfc:NACI650731AB1'])]
+    public function testTheLabelIsNotPartOfTheName(string $text): void
+    {
+        $this->copyLists(PublishedList::OfacSdn);
+
+        $this->assertSame(2, $this->search($text));
+        $this->assertStringContainsString('Un nombre está dentro del otro', $this->display);
+    }
+
+    public function testRecognizesTheRfcWithALetterInTwoParts(): void
+    {
+        $this->copyLists(PublishedList::Article69B);
+
+        $this->assertSame(2, $this->search("N\u{0303}AN\u{0303}A800101AB2"));
     }
 
     public function testAPersonWhoseRfcLostItsFirstLetterIsStillFoundByName(): void
@@ -181,6 +200,7 @@ final class SearchCommandTest extends ConsoleTestCase
     /** @param array<string, mixed> $options */
     #[TestWith(['', [], 'Escribe el nombre'])]
     #[TestWith(['PUIJ65073 Juan Prueba', [], '"PUIJ65073" no es un RFC ni una CURP'])]
+    #[TestWith(['PUIJ650731 Ana Conocida Inventada', [], '"PUIJ650731" no es un RFC ni una CURP'])]
     #[TestWith(['PUIJ650731AB1 FIC010203AB1', [], 'Busca a uno por uno'])]
     #[TestWith(['Juan Prueba', ['--nacimiento' => '65'], '"65" no puede ser'])]
     #[TestWith(['Juan Prueba', ['--nacimiento' => '1900'], '"1900" no puede ser'])]
