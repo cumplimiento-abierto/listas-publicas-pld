@@ -7,7 +7,6 @@ namespace CumplimientoAbierto\ListasPublicasPld\Console;
 use CumplimientoAbierto\ListasPublicasPld\MexicanId;
 use CumplimientoAbierto\ListasPublicasPld\NameWords;
 use Generator;
-use SplTempFileObject;
 use Transliterator;
 
 /**
@@ -307,23 +306,30 @@ final class ClientsFile
     {
         $found = [];
         foreach ([',', ';', "\t"] as $separator) {
-            $header = self::parse($text, $separator)->current();
+            $rows = self::parse($text, $separator);
+            $header = $rows->valid() ? $rows->current() : [];
             $found[$separator] = count(array_merge([], ...array_values(self::columnsOf($header)))) * 1000 + count($header);
         }
 
         return (string) array_search(max($found), $found, true);
     }
 
-    /** @return Generator<int, list<string>> */
+    /**
+     * @return Generator<int, list<string>>
+     * @throws UsageException
+     */
     private static function parse(string $text, string $separator): Generator
     {
-        $file = new SplTempFileObject();
-        $file->fwrite($text);
-        $file->rewind();
-        while (! $file->eof()) {
-            $row = $file->fgetcsv($separator, '"', '');
-            yield array_map(static fn (?string $value): string => trim((string) $value), is_array($row) ? $row : []);
+        $file = fopen('php://temp', 'w+b');
+        if (false === $file || strlen($text) !== fwrite($file, $text)) {
+            throw new UsageException('No se pudo leer el archivo: revisa que haya espacio en el disco');
         }
+
+        rewind($file);
+        while (is_array($row = fgetcsv($file, null, $separator, '"', ''))) {
+            yield array_map(static fn (?string $value): string => trim((string) $value), $row);
+        }
+        fclose($file);
     }
 
     /**
