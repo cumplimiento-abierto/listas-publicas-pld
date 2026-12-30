@@ -47,6 +47,45 @@ No incluye la Lista de Personas Bloqueadas de la UIF, porque no es pública.
 composer require cumplimiento-abierto/listas-publicas-pld
 ```
 
+## Desde la terminal
+
+Sin escribir código:
+
+```shell
+php vendor/bin/listas-pld descargar
+php vendor/bin/listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1
+php vendor/bin/listas-pld comparar clientes.csv
+```
+
+Las listas se guardan en la carpeta `listas`; cámbiala con `--carpeta`. Para limitar las listas, usa sus nombres:
+`descargar 69-b onu`, `buscar ... --lista=69-b`. Los ves todos con `php vendor/bin/listas-pld help descargar`.
+
+- **`descargar`** es lo único que usa internet. La siguiente vez sólo baja lo que cambió, y toma las direcciones vigentes de la
+  página del SAT.
+- **`buscar`** reconoce por su cuenta el RFC y la CURP; lo demás es el nombre. **Da los dos, RFC y nombre:** las del SAT se buscan
+  por RFC, y en las de OFAC y la ONU casi nadie lo trae. Ayuda también `--nacimiento=1965`. Sin nada, te pide los datos, y así no
+  quedan en el historial de la terminal. Hazlo así si el RFC lleva `&`: la terminal cortaría la orden ahí.
+- **`comparar`** lee un CSV de Excel con las columnas `nombre`, `apellidos`, `razón social`, `rfc`, `curp`, `nacimiento` y `tipo`
+  (física o moral). Basta con el nombre o el RFC. Dice qué columnas usó y qué renglones no pudo comparar.
+- Quien se llama igual pero nació en otro año sólo se cuenta. Para verlo, agrega `--todas`.
+- **Lee los avisos:** ahí dice en qué listas no se buscó y qué datos parecen mal escritos.
+
+`comparar` guarda las coincidencias en `clientes-coincidencias.csv`. Después de tus columnas van `Renglón`, `Lista`, `Fecha de la
+lista`, `Coincide por`, `Fuerza`, `Nombre en la lista`, `También conocido como`, `RFC en la lista`, `Nacimiento en la lista`,
+`Situación`, `Desde`, `Registro` y `Ficha oficial`. Si algún día hay más, irán al final.
+
+Para guardarlas en otro lugar, usa `--salida`. Si el archivo ya existe, pregunta antes de reemplazarlo; con `--reemplazar` no
+pregunta. Cuando no hay nada que guardar, el anterior se queda como estaba.
+
+Para programarlo, usa la ruta completa en `--carpeta` y agrega `--no-interaction` y `--reemplazar`: sin éste, si el archivo ya
+existe, no compara nada y sale con 1. El código de salida es:
+
+| Código | `buscar` y `comparar`                                                               | `descargar`                                |
+|--------|-------------------------------------------------------------------------------------|--------------------------------------------|
+| 0      | Sin coincidencias. A quien no trae RFC no se le buscó en las del SAT                | Todas se descargaron, o no habían cambiado |
+| 1      | Algo falló o quedó sin comparar. **Puede haber coincidencias:** lee el mensaje      | Alguna falló: queda tu copia anterior      |
+| 2      | Hay coincidencias por revisar, aunque algo más haya fallado                         | -                                          |
+
 ## Descargar
 
 ```php
@@ -303,10 +342,11 @@ Todas las excepciones extienden de `ListException`, y en todas tu copia anterior
 
 ## Compatibilidad
 
-| Versión | PHP                | Guzzle     |
-|---------|--------------------|------------|
-| 0.2.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 |
-| 0.1.0   | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 |
+| Versión | PHP                | Guzzle     | Symfony Console |
+|---------|--------------------|------------|-----------------|
+| 0.3.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 | 7.4 u 8.0       |
+| 0.2.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 | -               |
+| 0.1.0   | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 | -               |
 
 Usamos [Versionado Semántico 2.0.0](docs/SEMVER.md).
 

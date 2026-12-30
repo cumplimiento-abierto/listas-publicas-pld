@@ -49,7 +49,7 @@ return (new PhpCsFixer\Config())
     ->setFinder(
         PhpCsFixer\Finder::create()
             ->in(__DIR__)
-            ->append([__FILE__])
+            ->append([__FILE__, __DIR__ . '/bin/listas-pld'])
             ->exclude(['vendor', 'build']),
     )
 ;
