@@ -42,6 +42,8 @@ final class CompareCommand extends ListsCommand
         $matches = self::strongestFirst(true === $input->getOption('todas') ? [...$search->found, ...$search->discarded] : $search->found);
         if ([] !== $matches) {
             MatchesFile::write($destination, $clients, $matches);
+        } elseif (is_file($destination)) {
+            self::warn($io, "\"$destination\" es de una comparación anterior: ahora no hubo coincidencias.");
         }
 
         $io->writeln(Text::count(count($clients->inquiries), 'renglón comparado', 'renglones comparados') . '.');
@@ -63,7 +65,10 @@ final class CompareCommand extends ListsCommand
         }
 
         foreach ($clients->problems as $problem => $rows) {
-            self::warn($io, "$problem: " . Text::rows($rows) . '.');
+            self::warn($io, "$problem: " . Text::rows($rows, $io->isVerbose()) . '.');
+        }
+        if (! $io->isVerbose() && [] !== $clients->problems && max(array_map(count(...), $clients->problems)) > Text::ROWS) {
+            $io->writeln('Agrega -v para ver todos los renglones.');
         }
         self::warnAboutLists($io, $input, $folder, $search);
 

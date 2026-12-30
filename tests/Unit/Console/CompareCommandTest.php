@@ -248,6 +248,30 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertCount(2, $this->savedRows());
     }
 
+    public function testSaysThatTheFileIsFromAnotherTime(): void
+    {
+        $this->compare("rfc\nPUIJ650731AB1\n");
+        $this->assertStringNotContainsString('anterior', $this->display);
+
+        $this->assertSame(0, $this->compare("nombre\nNadie Conocido Inventado\n", ['--reemplazar' => true]));
+        $this->assertStringContainsString('clientes-coincidencias.csv" es de una comparación anterior: ahora no hubo coincidencias.', $this->display);
+    }
+
+    public function testAllTheRowsCanBeShown(): void
+    {
+        $csv = "nombre\n" . str_repeat("Nadie Conocido Inventado\n", 11);
+
+        $this->compare($csv);
+        $this->assertStringContainsString('9, 10, 11 y 1 más. Agrega -v para ver todos los renglones.', $this->display);
+
+        $this->compare($csv, ['-v' => true]);
+        $this->assertStringContainsString('10, 11 y 12.', $this->display);
+        $this->assertStringNotContainsString('Agrega -v', $this->display);
+
+        $this->compare("nombre\n" . str_repeat("Nadie Conocido Inventado\n", 10));
+        $this->assertStringNotContainsString('Agrega -v', $this->display);
+    }
+
     public function testDoesNotReplaceTheClients(): void
     {
         $path = "{$this->folder}/clientes.csv";

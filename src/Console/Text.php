@@ -17,6 +17,9 @@ final class Text
 {
     public const EMPTY = '-';
 
+    /** How many rows are shown at most */
+    public const ROWS = 10;
+
     public static function list(PublishedList $list): string
     {
         return match ($list) {
@@ -67,10 +70,10 @@ final class Text
         return number_format($count) . ' ' . (1 === $count ? $one : $many);
     }
 
-    /** @param list<int> $numbers of the rows. Only the first ones: there can be thousands */
-    public static function rows(array $numbers): string
+    /** @param list<int> $numbers of the rows. There can be thousands: only the first ones, unless all of them are asked for */
+    public static function rows(array $numbers, bool $all = false): string
     {
-        $shown = array_slice($numbers, 0, 10);
+        $shown = $all ? $numbers : array_slice($numbers, 0, self::ROWS);
         $others = count($numbers) - count($shown);
         $last = 0 === $others && count($shown) > 1 ? ' y ' . array_pop($shown) : '';
 
