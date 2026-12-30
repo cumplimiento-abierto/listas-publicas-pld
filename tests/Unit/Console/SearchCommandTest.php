@@ -171,9 +171,12 @@ final class SearchCommandTest extends ConsoleTestCase
         $this->copyLists(PublishedList::OfacConsolidated);
         file_put_contents("{$this->folder}/ofac-sdn.xml", substr(self::fileContents('ofac.xml'), 0, 900));
 
-        $this->assertSame(1, $this->search('Juan Prueba Inventado'));
+        $this->assertSame(1, $this->search('Nadie Conocido Inventado'));
         $this->assertStringContainsString('no se pudo leer OFAC, SDN: ahí NO se buscó', $this->display);
+
+        $this->assertSame(2, $this->search('Juan Prueba Inventado'));
         $this->assertStringContainsString('1 coincidencia en 1 lista.', $this->display);
+        $this->assertStringContainsString('no se pudo leer OFAC, SDN: ahí NO se buscó', $this->display);
     }
 
     public function testOnlyInSomeLists(): void
@@ -222,13 +225,14 @@ final class SearchCommandTest extends ConsoleTestCase
         $this->assertSame(2, $this->search('Ficticia de Avalúos FIC010203AB1', ['--empresa' => true]));
     }
 
-    #[TestWith(['PUIJ651331AB1', 'el RFC PUIJ651331AB1 está mal escrito'])]
-    #[TestWith(['Juan Prueba Inventado XAXX010101000', 'el RFC XAXX010101000 es genérico'])]
-    public function testWarnsAboutTheRfc(string $text, string $message): void
+    #[TestWith(['PUIJ651331AB1', 1, 'el RFC o la CURP está mal escrito'])]
+    #[TestWith(['Nadie Conocido PUIJ651331HSLRNN09', 1, 'el RFC o la CURP está mal escrito'])]
+    #[TestWith(['Nadie Conocido Inventado XAXX010101000', 0, 'el RFC XAXX010101000 es genérico'])]
+    public function testWarnsAboutTheRfc(string $text, int $code, string $message): void
     {
         $this->copyLists(PublishedList::OfacSdn);
 
-        $this->search($text);
+        $this->assertSame($code, $this->search($text));
 
         $this->assertStringContainsString($message, $this->display);
     }

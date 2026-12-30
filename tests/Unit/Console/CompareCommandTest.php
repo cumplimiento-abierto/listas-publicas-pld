@@ -194,6 +194,15 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertFileDoesNotExist("{$this->folder}/clientes-coincidencias.csv");
     }
 
+    #[TestWith(["nombre,rfc\nNadie Conocido Inventado,\nFICTICIA, S.A. DE C.V.,FIC010203AB1\n"])]
+    #[TestWith(["nombre,rfc\nNadie Conocido Inventado,\nInventado Conocido,PUIJ651331AB1\n"])]
+    #[TestWith(["nombre,rfc\nNadie Conocido Inventado,\nInventado Conocid\u{FFFD},\n"])]
+    public function testWithoutMatchesButIncompleteIsNotSuccess(string $csv): void
+    {
+        $this->assertSame(1, $this->compare($csv));
+        $this->assertStringContainsString('Sin coincidencias', $this->display);
+    }
+
     public function testNothingToCompareIsNotSuccess(): void
     {
         $this->assertSame(1, $this->compare("nombre,rfc\n"));

@@ -17,8 +17,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * What the commands have in common.
  *
- * Exit codes, for whoever schedules them: 0 when it ended and there is nothing to review, 1 when something could not be done
- * (Symfony also uses it for a wrong option), and 2 when there are matches to review.
+ * Exit codes, for whoever schedules them: 2 when there are matches to review; 1 when there are none, but something could not be
+ * done (Symfony also uses it for a wrong option); and 0 when there are none and everything that was asked for was done.
  *
  * @internal
  */
@@ -152,6 +152,16 @@ abstract class ListsCommand extends Command
     protected static function warn(SymfonyStyle $io, string $message): void
     {
         $io->writeln('<comment>Aviso:</comment> ' . OutputFormatter::escape($message));
+    }
+
+    /** @param bool $isComplete whether everybody could be looked for */
+    protected static function exitCode(ListSearch $search, bool $isComplete): int
+    {
+        return match (true) {
+            [] !== $search->found => self::MATCHES,
+            ! $isComplete, [] !== $search->unreadable, [] === $search->searched => self::FAILURE,
+            default => self::SUCCESS,
+        };
     }
 
     /** What could make somebody think that a person is not in a list, when the truth is that nobody looked */

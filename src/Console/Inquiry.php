@@ -85,6 +85,11 @@ final readonly class Inquiry
         return false;
     }
 
+    public function hasWrongId(): bool
+    {
+        return ($this->hasRfc() && ! MexicanId::isRfc($this->rfc)) || ($this->hasCurp() && ! MexicanId::isCurp($this->curp));
+    }
+
     /** One word, of somebody who could be a person: as a person it was not looked for by name */
     public function hasOnlyCompanyName(): bool
     {

@@ -56,6 +56,9 @@ final class ClientsFile
     /** @var array<string, list<int>> rows with a problem, by what it means for them */
     public readonly array $problems;
 
+    /** Whether every row could be looked for with all of its data */
+    public readonly bool $isComplete;
+
     /** @var array<string, non-empty-list<int>> position of the columns, by what they have */
     private readonly array $columns;
 
@@ -81,6 +84,7 @@ final class ClientsFile
         }
 
         $kept = $inquiries = $problems = [];
+        $isComplete = true;
         foreach ($rows as $index => $raw) {
             if ('' === implode('', $raw)) {
                 continue;
@@ -88,32 +92,40 @@ final class ClientsFile
             $number = $index + 2;
             $row = self::decode($raw, $isUtf8);
             $kept[$number] = $row;
-            if ('' !== implode('', array_slice($row, count($this->header)))) {
-                $problems['NO se comparó lo que trae más columnas que el encabezado'][] = $number;
-                continue;
-            }
-
-            if ($this->hidesOthers($row)) {
-                $problems['NO se comparó lo que sigue a una comilla sin cerrar'][] = $number;
-                continue;
-            }
 
             $inquiry = $this->inquiry($row);
-            if (! $inquiry->hasName() && ! $inquiry->hasRfc() && ! $inquiry->hasCurp()) {
-                $problems['NO se comparó lo que no trae nombre completo, RFC ni CURP'][] = $number;
+            $reason = $this->whyNotCompared($inquiry, $row);
+            if (null !== $reason) {
+                $problems["NO se comparó $reason"][] = $number;
+                $isComplete = false;
                 continue;
             }
+
             $inquiries[$number] = $inquiry;
-            if ($this->isDamaged($raw, $row, $isUtf8)) {
+            $isDamaged = $this->isDamaged($raw, $row, $isUtf8);
+            if ($isDamaged) {
                 $problems['con letras dañadas, así puede que no se encuentre'][] = $number;
             }
             foreach ($this->problemsOf($inquiry, $row) as $problem) {
                 $problems[$problem][] = $number;
             }
+            $isComplete = $isComplete && ! $isDamaged && ! $inquiry->hasWrongId();
         }
         $this->rows = $kept;
         $this->inquiries = $inquiries;
         $this->problems = $problems;
+        $this->isComplete = $isComplete;
+    }
+
+    /** @param list<string> $row */
+    private function whyNotCompared(Inquiry $inquiry, array $row): ?string
+    {
+        return match (true) {
+            '' !== implode('', array_slice($row, count($this->header))) => 'lo que trae más columnas que el encabezado',
+            $this->hidesOthers($row) => 'lo que sigue a una comilla sin cerrar',
+            ! $inquiry->hasName() && ! $inquiry->hasRfc() && ! $inquiry->hasCurp() => 'lo que no trae nombre completo, RFC ni CURP',
+            default => null,
+        };
     }
 
     /** @return list<string> the header of each column that is used */

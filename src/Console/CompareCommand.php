@@ -67,11 +67,7 @@ final class CompareCommand extends ListsCommand
         }
         self::warnAboutLists($io, $input, $folder, $search);
 
-        return match (true) {
-            [] !== $search->unreadable, [] === $search->searched, [] === $clients->inquiries => self::FAILURE,
-            [] !== $search->found => self::MATCHES,
-            default => self::SUCCESS,
-        };
+        return self::exitCode($search, [] !== $clients->inquiries && $clients->isComplete);
     }
 
     /**

@@ -61,8 +61,10 @@ final class SearchCommand extends ListsCommand
             $io->writeln('Una coincidencia no es una acusación: revísala antes de decidir.');
         }
 
-        if ('' !== $inquiry->rfc && ! MexicanId::isRfc($inquiry->rfc)) {
-            self::warn($io, "el RFC {$inquiry->rfc} " . ($inquiry->hasRfc() ? 'está mal escrito: esa fecha no existe.' : 'es genérico: no identifica a nadie.'));
+        if ($inquiry->hasWrongId()) {
+            self::warn($io, 'el RFC o la CURP está mal escrito: esa fecha no existe. Así no se encuentra.');
+        } elseif ('' !== $inquiry->rfc && ! $inquiry->hasRfc()) {
+            self::warn($io, "el RFC {$inquiry->rfc} es genérico: no identifica a nadie.");
         }
         if ([] !== $search->withoutRfc) {
             self::warn($io, 'sin el RFC NO se buscó en las listas del SAT. Agrégalo.');
@@ -78,11 +80,7 @@ final class SearchCommand extends ListsCommand
         }
         self::warnAboutLists($io, $input, $folder, $search);
 
-        return match (true) {
-            [] !== $search->unreadable, [] === $search->searched => self::FAILURE,
-            [] !== $search->found => self::MATCHES,
-            default => self::SUCCESS,
-        };
+        return self::exitCode($search, ! $inquiry->hasWrongId());
     }
 
     /** @throws UsageException */
