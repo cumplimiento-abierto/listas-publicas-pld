@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CumplimientoAbierto\ListasPublicasPld\Console;
+
+use CumplimientoAbierto\ListasPublicasPld\MexicanId;
+use CumplimientoAbierto\ListasPublicasPld\NameWords;
+use CumplimientoAbierto\ListasPublicasPld\Subject;
+use CumplimientoAbierto\ListasPublicasPld\Taxpayer;
+
+/**
+ * Who to look for, as somebody wrote it.
+ *
+ * @internal
+ */
+final readonly class Inquiry
+{
+    public function __construct(
+        public string $name,
+        public string $rfc = '',
+        public string $curp = '',
+        public ?int $birthYear = null,
+        public ?bool $isIndividual = null,
+    ) {
+    }
+
+    /**
+     * When it is not known if it is a person or a company, or the data do not agree, it is both: choosing one could hide a match.
+     *
+     * @return non-empty-list<Subject>
+     */
+    public function subjects(): array
+    {
+        $subjects = [];
+        foreach ($this->kinds() as $isIndividual) {
+            // only the first one has them: the same record would be found twice
+            [$rfc, $curp] = [] === $subjects ? [$this->rfc, $this->curp] : [null, null];
+            $subjects[] = new Subject($this->name, $isIndividual, $isIndividual ? $this->birthYear : null, $rfc, $curp);
+        }
+
+        return $subjects;
+    }
+
+    /** One that identifies somebody, even if it is badly written: it is compared as it is */
+    public function hasRfc(): bool
+    {
+        return ! in_array(MexicanId::normalize($this->rfc), ['', ...Taxpayer::SHARED_RFC], true);
+    }
+
+    public function hasCurp(): bool
+    {
+        return '' !== MexicanId::normalize($this->curp);
+    }
+
+    /** A person needs two words, such as a name and a surname. A company can have only one */
+    public function hasName(): bool
+    {
+        foreach ($this->kinds() as $isIndividual) {
+            if (count(NameWords::of($this->name, $isIndividual)) >= ($isIndividual ? 2 : 1)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** One word, of somebody who could be a person: as a person it was not looked for by name */
+    public function hasOnlyCompanyName(): bool
+    {
+        return $this->hasName() && in_array(true, $this->kinds(), true) && count(NameWords::of($this->name, true)) < 2;
+    }
+
+    /** @return non-empty-list<bool> whether it is a person. The person is always the first one, because it has the CURP */
+    private function kinds(): array
+    {
+        $isIndividual = [$this->isIndividual];
+        if (MexicanId::isRfc($this->rfc)) {
+            $isIndividual[] = 13 === mb_strlen(MexicanId::normalize($this->rfc));
+        }
+        if (MexicanId::isCurp($this->curp)) {
+            $isIndividual[] = true;
+        }
+
+        return match ([in_array(true, $isIndividual, true), in_array(false, $isIndividual, true)]) {
+            [true, false] => [true],
+            [false, true] => [false],
+            default => [true, false],
+        };
+    }
+}

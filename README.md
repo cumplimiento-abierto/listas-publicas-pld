@@ -47,6 +47,32 @@ No incluye la Lista de Personas Bloqueadas de la UIF, porque no es pública.
 composer require cumplimiento-abierto/listas-publicas-pld
 ```
 
+## Desde la terminal
+
+Sin escribir código, con `vendor/bin/listas-pld`:
+
+```shell
+listas-pld descargar
+listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1
+listas-pld comparar clientes.csv
+```
+
+Las listas se guardan en la carpeta `listas`; cámbiala con `--carpeta`. Para limitar las listas, usa sus nombres:
+`descargar 69-b onu`, `buscar ... --lista=69-b`. Los ves todos con `listas-pld help descargar`.
+
+- **`descargar`** es lo único que usa internet. La siguiente vez sólo baja lo que cambió, y toma las direcciones vigentes de la
+  página del SAT.
+- **`buscar`** reconoce solo el RFC y la CURP; lo demás es el nombre. **Da los dos, RFC y nombre:** las del SAT se buscan por RFC,
+  y en las de OFAC y la ONU casi nadie lo trae. Ayuda también `--nacimiento=1965`. Sin nada, te pide los datos, y así no quedan en
+  el historial de la terminal. Hazlo así si el RFC lleva `&`: la terminal cortaría la orden ahí.
+- **`comparar`** lee un CSV de Excel con las columnas `nombre`, `rfc`, `curp`, `nacimiento` y `tipo` (física o moral). Basta con
+  `nombre` o `rfc`. Guarda las coincidencias en `clientes-coincidencias.csv`, con todas tus columnas, y dice qué renglones no pudo
+  comparar.
+- Quien se llama igual pero nació en otro año sólo se cuenta. Para verlo, agrega `--todas`.
+
+Para programarlo, el código de salida es 0 si terminó sin coincidencias, 2 si hay coincidencias por revisar y 1 si algo no se pudo
+hacer. Agrega `--no-interaction`, y `--reemplazar` si `comparar` debe escribir sobre el archivo anterior.
+
 ## Descargar
 
 ```php
@@ -303,10 +329,11 @@ Todas las excepciones extienden de `ListException`, y en todas tu copia anterior
 
 ## Compatibilidad
 
-| Versión | PHP                | Guzzle     |
-|---------|--------------------|------------|
-| 0.2.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 |
-| 0.1.0   | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 |
+| Versión | PHP                | Guzzle     | Symfony Console |
+|---------|--------------------|------------|-----------------|
+| 0.3.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 | 7.4 u 8.0       |
+| 0.2.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 | -               |
+| 0.1.0   | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 | -               |
 
 Usamos [Versionado Semántico 2.0.0](docs/SEMVER.md).
 

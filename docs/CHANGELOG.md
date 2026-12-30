@@ -4,6 +4,8 @@ Usamos [Versionado Semántico 2.0.0](SEMVER.md).
 
 ## Cambios sin publicar
 
+- Comando `listas-pld` para la terminal: `descargar` las listas, `buscar` a una persona o empresa y `comparar` un CSV de clientes.
+- Requiere `symfony/console` 7.4 u 8. No se puede instalar en un proyecto que use Symfony 6, como los de Laravel 10.
 - Se instala desde Packagist: ya puedes quitar `repositories` de tu `composer.json`.
 
 ## Versión 0.2.0

@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit\Console;
+
+use CumplimientoAbierto\ListasPublicasPld\PublishedList;
+use PHPUnit\Framework\Attributes\TestWith;
+
+final class CompareCommandTest extends ConsoleTestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->copyLists(PublishedList::Article69B, PublishedList::OfacSdn, PublishedList::UnitedNations);
+    }
+
+    public function testWritesTheMatchesWithTheColumnsOfTheClient(): void
+    {
+        $code = $this->compare("Clave,Nombre,RFC\n1,Nadie Conocido Inventado,\n2,Juan Prueba Inventado,PUIJ650731AB1\n3,Ficticia,FIC010203AB1\n");
+
+        $this->assertSame(2, $code);
+        $this->assertStringContainsString('Columnas usadas: Nombre, RFC. Buscando en 3 listas... 3 renglones comparados. 3 coincidencias en 3 listas. Son de 2 renglones', $this->display);
+        $this->assertStringContainsString("Guardadas en {$this->folder}/clientes-coincidencias.csv Una coincidencia no es una acusación", $this->display);
+        $this->assertStringContainsString('no has descargado 14 de las 17 listas: ahí NO se buscó', $this->display);
+        $rows = $this->savedRows();
+        $this->assertCount(4, $rows);
+        $this->assertSame(['Clave', 'Nombre', 'RFC', 'Renglón', 'Lista', 'Fecha de la lista'], array_slice($rows[0], 0, 6));
+        $this->assertSame(
+            ['2', 'Juan Prueba Inventado', 'PUIJ650731AB1', '3', 'OFAC, SDN', '18/12/2026', 'Mismo RFC', '10', 'Juan PRUEBA INVENTADO', '-', 'PUIJ-650731-AB1'],
+            array_slice($rows[1], 0, 11),
+        );
+        $this->assertSame(['Definitivo', '23/08/2018', '-', '-'], array_slice($rows[2], 12));
+        $this->assertSame(['Sentencia Favorable', '05/01/2020', '-', '-'], array_slice($rows[3], 12));
+    }
+
+    public function testTheStrongestIsFirst(): void
+    {
+        $this->compare("nombre,rfc\nPrueba Supuesto,\nJuan Prueba Inventado,PUIJ650731AB1\n");
+
+        $this->assertSame(['3', '2'], array_column(array_slice($this->savedRows(), 1), 2));
+    }
+
+    #[TestWith(["\xEF\xBB\xBFnombre;rfc\nN\u{FA}\u{F1}ez;ÑAÑA800101AB2\n", ';'])]
+    #[TestWith(["nombre\trfc\r\nNúñez\tÑAÑA800101AB2\r\n", "\t"])]
+    #[TestWith(["RFC\nÑAÑA800101AB2", ','])]
+    #[TestWith(["\u{FEFF}RFC\nÑAÑA800101AB2", ','])]
+    #[TestWith(["nombre;rfc;notas, una, dos, tres, cuatro\nNúñez;ÑAÑA800101AB2;\n", ';'])]
+    #[TestWith(["nombre;rfc;notas\nNúñez;ÑAÑA800101AB2\n", ';'])]
+    public function testReadsWhatExcelSaves(string $csv, string $separator): void
+    {
+        $this->assertSame(2, $this->compare($csv));
+        $this->assertStringContainsString('NÚÑEZ ÑANDÚ INVENTADO', (string) file_get_contents("{$this->folder}/clientes-coincidencias.csv"));
+        $this->assertStringContainsString("Renglón{$separator}Lista", (string) file_get_contents("{$this->folder}/clientes-coincidencias.csv"));
+    }
+
+    #[TestWith(['Windows-1252'])]
+    #[TestWith(['UTF-16'])]
+    public function testReadsOtherEncodings(string $encoding): void
+    {
+        $csv = mb_convert_encoding("Razón social;RFC;Año de nacimiento\nNúñez;ÑAÑA800101AB2;\n", $encoding, 'UTF-8');
+
+        $this->assertSame(2, $this->compare(('UTF-16' === $encoding ? "\xFE\xFF" : '') . $csv));
+        $this->assertSame('Núñez', $this->savedRows(';')[1][0]);
+        $this->assertStringContainsString('Columnas usadas: Razón social, RFC, Año de nacimiento.', $this->display);
+    }
+
+    public function testARowCanHaveFewerColumns(): void
+    {
+        $this->compare("rfc,nota,otra\nPUIJ650731AB1\n");
+
+        $this->assertSame(['PUIJ650731AB1', '', '', '2', 'OFAC, SDN'], array_slice($this->savedRows()[1], 0, 5));
+    }
+
+    public function testSaysWhyTheNameMatched(): void
+    {
+        $this->compare("nombre\nJuan Prueba\nJuan Pruevo Inventado\nJuan Prueba Inventado\n");
+
+        $this->assertSame(['Mismas palabras', 'Un nombre está dentro del otro', 'Una letra distinta'], array_column(array_slice($this->savedRows(), 1), 4));
+    }
+
+    public function testTheNameCanBeInManyColumns(): void
+    {
+        $this->assertSame(2, $this->compare("Nombre,Apellido paterno,Apellido materno,Fecha de nacimiento\nJuan,Prueba,Inventado,31/07/1965\n"));
+        $this->assertSame('5', $this->savedRows()[1][8]);
+    }
+
+    public function testSaysWhichRowsWereNotCompared(): void
+    {
+        $this->compare(<<<CSV
+            nombre,rfc,curp,nacimiento
+            ,,,
+            Juan,,,
+
+            Inventado Con Mal Rfc,PUIJ651331AB1,,31/07/65
+            ,NACI800101AB1,NACI80,
+            Uno,De,Más,Columnas,Aquí
+            ,XAXX010101000,,
+            Otro Inventado Conocido,NACI800101AB1,,1980
+            CSV);
+
+        $this->assertStringContainsString('4 renglones comparados.', $this->display);
+        $this->assertStringContainsString('NO se comparó lo que no trae nombre completo, RFC ni CURP: renglón 8.', $this->display);
+        $this->assertStringContainsString('NO se comparó lo que trae más columnas que el encabezado: renglón 7.', $this->display);
+        $this->assertStringContainsString('sin RFC NO se busca en las listas del SAT: renglón 3.', $this->display);
+        $this->assertStringContainsString('con una sola palabra en el nombre sólo se busca como empresa: renglón 3.', $this->display);
+        $this->assertStringContainsString('RFC mal escrito, así no se encuentra: renglón 5.', $this->display);
+        $this->assertStringContainsString('fecha de nacimiento que no se entiende, no se usó: renglón 5.', $this->display);
+        $this->assertStringContainsString('CURP mal escrita, así no se encuentra: renglón 6.', $this->display);
+        $this->assertStringContainsString('sin nombre completo, en OFAC y en la ONU sólo se busca por RFC o CURP: renglón 6.', $this->display);
+    }
+
+    public function testWithoutMatchesThereIsNoFile(): void
+    {
+        $this->assertSame(0, $this->compare("nombre\nNadie Conocido Inventado\n"));
+        $this->assertFileDoesNotExist("{$this->folder}/clientes-coincidencias.csv");
+    }
+
+    public function testNothingToCompareIsNotSuccess(): void
+    {
+        $this->assertSame(1, $this->compare("nombre,rfc\n"));
+        $this->assertSame(1, $this->compare("nombre\nNadie Conocido Inventado\n", ['--lista' => ['69-b']]));
+
+        file_put_contents("{$this->folder}/onu.xml", 'damaged');
+        $this->assertSame(1, $this->compare("nombre\nNadie Conocido Inventado\n"));
+        $this->assertStringContainsString('no se pudo leer ONU, consolidada', $this->display);
+    }
+
+    public function testTheKindDecidesWithWhomItIsCompared(): void
+    {
+        $this->assertSame(0, $this->compare("nombre,tipo\nJuan Prueba Inventado,Moral\nCompañía Imaginaria,Física\n"));
+        $this->assertSame(2, $this->compare("nombre,tipo\nJuan Prueba Inventado,Persona física\nCompañía Imaginaria,M\n"));
+        $this->assertCount(3, $this->savedRows());
+    }
+
+    public function testWhoWasBornInAnotherYearIsOnlyIncludedWhenAskedTo(): void
+    {
+        $csv = "nombre,nacimiento\nJuan Prueba Inventado,1990-01-01\n";
+
+        $this->assertSame(0, $this->compare($csv));
+        $this->assertStringContainsString('1 descartada: mismo nombre, pero otro año de nacimiento. Agrega --todas', $this->display);
+
+        $this->assertSame(0, $this->compare($csv, ['--todas' => true]));
+        $this->assertSame('Mismas palabras, pero nació en otro año', $this->savedRows()[1][5]);
+    }
+
+    public function testDoesNotReplaceTheNotesOfWhoReviewed(): void
+    {
+        $destination = "{$this->folder}/clientes-coincidencias.csv";
+        file_put_contents($destination, 'notes');
+        $csv = "rfc\nPUIJ650731AB1\n";
+
+        $this->assertSame(1, $this->compare($csv));
+        $this->assertStringEqualsFile($destination, 'notes');
+        $this->assertStringContainsString('Usa --reemplazar, o --salida', $this->display);
+
+        $this->assertSame(1, $this->compare($csv, answers: ['no']));
+        $this->assertStringEqualsFile($destination, 'notes');
+
+        $this->assertSame(2, $this->compare($csv, ['--reemplazar' => true]));
+        $this->assertCount(2, $this->savedRows());
+    }
+
+    public function testDoesNotReplaceTheClients(): void
+    {
+        $path = "{$this->folder}/clientes.csv";
+
+        $this->assertSame(1, $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/./clientes.csv", '--reemplazar' => true]));
+        $this->assertStringEqualsFile($path, "rfc\nPUIJ650731AB1\n");
+    }
+
+    public function testAnotherDestination(): void
+    {
+        $this->assertSame(2, $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/revisar.csv"]));
+        $this->assertFileExists("{$this->folder}/revisar.csv");
+
+        $this->assertSame(1, $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/otra/revisar.csv"]));
+        $this->assertStringContainsString('No existe la carpeta', $this->display);
+    }
+
+    public function testADestinationThatCannotBeWritten(): void
+    {
+        mkdir("{$this->folder}/revisar.csv");
+
+        $code = $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/revisar.csv", '--reemplazar' => true]);
+
+        rmdir("{$this->folder}/revisar.csv");
+        $this->assertSame(1, $code);
+        $this->assertStringContainsString('¿lo tienes abierto en Excel?', $this->display);
+    }
+
+    public function testNothingRunsAsAFormula(): void
+    {
+        $csv = "rfc,=cmd,telefono,saldo,nota\nFIC010203AB1,\"=HYPERLINK(\"\"https://x.example\"\")\",+52 (55) 1234-5678,-10.50,-cmd|x\nD&I020304CD3,@SUM(A1),-,,texto\n";
+
+        $this->compare($csv);
+
+        $rows = $this->savedRows();
+        $this->assertSame("'=cmd", $rows[0][1]);
+        $this->assertSame(["'=HYPERLINK(\"https://x.example\")", '+52 (55) 1234-5678', '-10.50', "'-cmd|x"], array_slice($rows[1], 1, 4));
+        $this->assertSame(["'@SUM(A1)", '-', '', 'texto'], array_slice($rows[3], 1, 4));
+    }
+
+    #[TestWith(["cliente,telefono\nJuan,55\n", 'no tiene una columna que se llame "nombre" ni "rfc". Tiene: cliente, telefono'])]
+    #[TestWith(['', 'Tiene: ninguna'])]
+    public function testAFileWithoutTheColumns(string $csv, string $message): void
+    {
+        $this->assertSame(1, $this->compare($csv));
+        $this->assertStringContainsString($message, $this->display);
+    }
+
+    public function testAFileThatDoesNotExist(): void
+    {
+        $this->assertSame(1, $this->execute('comparar', ['archivo' => "{$this->folder}/otro.csv"]));
+        $this->assertStringContainsString('No se pudo abrir', $this->display);
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     * @param list<string> $answers
+     */
+    private function compare(string $csv, array $options = [], array $answers = []): int
+    {
+        file_put_contents("{$this->folder}/clientes.csv", $csv);
+
+        return $this->execute('comparar', ['archivo' => "{$this->folder}/clientes.csv", ...$options], answers: $answers);
+    }
+
+    /** @return list<list<string|null>> */
+    private function savedRows(string $separator = ','): array
+    {
+        $file = fopen("{$this->folder}/clientes-coincidencias.csv", 'rb');
+        $this->assertIsResource($file);
+        $this->assertSame("\u{FEFF}", fread($file, 3), 'Excel would not read the accents');
+        $rows = [];
+        while (is_array($row = fgetcsv($file, null, $separator, '"', ''))) {
+            $rows[] = $row;
+        }
+        fclose($file);
+
+        return $rows;
+    }
+}
