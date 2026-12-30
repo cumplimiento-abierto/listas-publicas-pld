@@ -1,5 +1,10 @@
 # cumplimiento-abierto/listas-publicas-pld
 
+[![CI][badge-build]][build]
+[![Versión][badge-version]][packagist]
+[![PHP][badge-php]][packagist]
+[![Licencia][badge-license]](LICENSE)
+
 > Descarga, lee y compara las listas públicas que se revisan en la prevención de lavado de dinero (PLD): SAT, OFAC y ONU
 
 :us: The documentation of this project is in Spanish, as this is the natural language for the intended audience.
@@ -300,7 +305,7 @@ Todas las excepciones extienden de `ListException`, y en todas tu copia anterior
 
 | Versión | PHP                | Guzzle     |
 |---------|--------------------|------------|
-| 0.2.0   | 8.3, 8.4, 8.5      | 7.10 u 8.3 |
+| 0.2.0   | 8.3, 8.4, 8.5, 8.6 | 7.10 u 8.3 |
 | 0.1.0   | 8.2, 8.3, 8.4, 8.5 | 7.10 u 8.3 |
 
 Usamos [Versionado Semántico 2.0.0](docs/SEMVER.md).
@@ -317,3 +322,10 @@ Son bienvenidas. Lee [CONTRIBUTING](CONTRIBUTING.md) y el [CHANGELOG](docs/CHANG
 ## Licencia
 
 MIT. Consulta [LICENSE](LICENSE).
+
+[build]: https://github.com/cumplimiento-abierto/listas-publicas-pld/actions/workflows/build.yml?query=branch:main
+[packagist]: https://packagist.org/packages/cumplimiento-abierto/listas-publicas-pld
+[badge-build]: https://img.shields.io/github/actions/workflow/status/cumplimiento-abierto/listas-publicas-pld/build.yml?branch=main&label=CI
+[badge-version]: https://img.shields.io/packagist/v/cumplimiento-abierto/listas-publicas-pld?label=versi%C3%B3n
+[badge-php]: https://img.shields.io/packagist/dependency-v/cumplimiento-abierto/listas-publicas-pld/php?label=PHP
+[badge-license]: https://img.shields.io/packagist/l/cumplimiento-abierto/listas-publicas-pld?label=licencia
