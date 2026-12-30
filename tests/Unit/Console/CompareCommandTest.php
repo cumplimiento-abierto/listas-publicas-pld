@@ -337,10 +337,13 @@ final class CompareCommandTest extends ConsoleTestCase
 
     #[TestWith(["cliente,telefono\nJuan,55\n", 'no tiene una columna que se llame "nombre" ni "rfc". Tiene: cliente, telefono'])]
     #[TestWith(['', 'Tiene: ninguna'])]
+    #[TestWith(["Juan Prueba Inventado,PUIJ650731AB1\n", 'Parece que le falta el encabezado'])]
+    #[TestWith(["PK\x03\x04\x14\x00", 'es un libro de Excel, no un CSV'])]
     public function testAFileWithoutTheColumns(string $csv, string $message): void
     {
         $this->assertSame(1, $this->compare($csv));
         $this->assertStringContainsString($message, $this->display);
+        $this->assertStringNotContainsString('PUIJ650731AB1', $this->display);
     }
 
     public function testAFileThatDoesNotExist(): void

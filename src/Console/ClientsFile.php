@@ -69,6 +69,9 @@ final class ClientsFile
         if (false === $text) {
             throw new UsageException("No se pudo abrir \"$path\"");
         }
+        if (str_starts_with($text, "PK\x03\x04")) {
+            throw new UsageException("\"$path\" es un libro de Excel, no un CSV. En Excel usa Guardar como, CSV UTF-8");
+        }
         if (str_starts_with($text, "\xFF\xFE") || str_starts_with($text, "\xFE\xFF")) {
             $text = mb_convert_encoding($text, 'UTF-8', 'UTF-16');
         }
@@ -80,7 +83,10 @@ final class ClientsFile
         $this->header = self::decode(array_shift($rows) ?? [], $isUtf8);
         $this->columns = self::columnsOf($this->header);
         if ([] === array_intersect_key($this->columns, ['nombre' => 1, 'razonsocial' => 1, 'rfc' => 1, 'curp' => 1])) {
-            throw new UsageException("\"$path\" no tiene una columna que se llame \"nombre\" ni \"rfc\". Tiene: " . (implode(', ', $this->header) ?: 'ninguna'));
+            $header = implode(', ', $this->header);
+            // without the header, these are the data of a client: they must not be in a message
+            $found = 1 === preg_match('/\d/', $header) ? 'Parece que le falta el encabezado' : 'Tiene: ' . ($header ?: 'ninguna');
+            throw new UsageException("\"$path\" no tiene una columna que se llame \"nombre\" ni \"rfc\". $found");
         }
 
         $kept = $inquiries = $problems = [];
