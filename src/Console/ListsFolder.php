@@ -79,7 +79,9 @@ final class ListsFolder
     /** What to run to have these lists here, or all of them */
     public function downloadCommand(PublishedList ...$lists): string
     {
-        $folder = self::DEFAULT === $this->path ? [] : ["--carpeta=\"{$this->path}\""];
+        // in Windows, a backslash before the quote would be part of the text
+        $path = preg_replace('/\\\\$/', '/', $this->path);
+        $folder = self::DEFAULT === $this->path ? [] : ["--carpeta=\"$path\""];
 
         return implode(' ', [ListasPld::COMMAND . ' descargar', ...array_column($lists, 'value'), ...$folder]);
     }

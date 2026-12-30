@@ -22,7 +22,7 @@ final class DownloadCommandTest extends ConsoleTestCase
             $this->assertFileExists("{$this->folder}/{$list->fileName()}");
         }
         $this->assertStringContainsString('SAT 69-B 5 30/11/2026 Nueva', $this->display);
-        $this->assertStringContainsString("17 de 17 listas al día en la carpeta \"{$this->folder}\".", $this->display);
+        $this->assertStringContainsString("17 de 17 listas descargadas o sin cambios, en la carpeta \"{$this->folder}\".", $this->display);
         $this->assertStringNotContainsString('Aviso', $this->display);
     }
 
@@ -89,7 +89,7 @@ final class DownloadCommandTest extends ConsoleTestCase
         $this->assertStringContainsString('ONU, consolidada - - Falló', $this->display);
         $this->assertStringContainsString('ONU, consolidada: no se pudo descargar. Inténtalo más tarde; si sigue, revisa la fuente. Tu copia anterior sigue intacta.', $this->display);
         $this->assertStringContainsString('OFAC, consolidada: lo que llegó no es la lista, o llegó dañado. Inténtalo más tarde; si sigue, revisa la fuente. No tienes una copia anterior', $this->display);
-        $this->assertStringContainsString('1 de 3 listas al día', $this->display);
+        $this->assertStringContainsString('1 de 3 listas descargadas o sin cambios', $this->display);
         $this->assertStringContainsString('Agrega -v para ver el detalle.', $this->display);
     }
 
@@ -179,8 +179,8 @@ final class DownloadCommandTest extends ConsoleTestCase
 
         rmdir("{$this->folder}/estado.dat");
         $this->assertSame(1, $code);
-        $this->assertStringContainsString('1 de 1 listas al día', $this->display);
-        $this->assertStringContainsString('no se pudo guardar el estado en la carpeta', $this->display);
+        $this->assertStringContainsString('1 de 1 listas descargadas o sin cambios', $this->display);
+        $this->assertStringContainsString('las listas se guardaron, pero no la fecha de esta descarga', $this->display);
         $this->assertFileExists("{$this->folder}/onu.xml");
     }
 

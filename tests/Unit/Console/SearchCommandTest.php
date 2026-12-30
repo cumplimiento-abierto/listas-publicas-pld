@@ -6,6 +6,7 @@ namespace CumplimientoAbierto\ListasPublicasPld\Tests\Unit\Console;
 
 use CumplimientoAbierto\ListasPublicasPld\Console\ListasPld;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
+use PHPUnit\Framework\Attributes\RequiresOperatingSystemFamily;
 use PHPUnit\Framework\Attributes\TestWith;
 
 final class SearchCommandTest extends ConsoleTestCase
@@ -249,6 +250,14 @@ final class SearchCommandTest extends ConsoleTestCase
         $this->assertSame($code, $this->search($text));
 
         $this->assertStringContainsString($message, $this->display);
+    }
+
+    #[RequiresOperatingSystemFamily('Windows')]
+    public function testTheCommandCanBeCopiedInWindows(): void
+    {
+        $this->execute('buscar', ['datos' => ['Juan', 'Prueba'], '--carpeta' => "{$this->folder}\\"]);
+
+        $this->assertStringContainsString("--carpeta=\"{$this->folder}/\"", $this->display);
     }
 
     public function testWithoutLists(): void

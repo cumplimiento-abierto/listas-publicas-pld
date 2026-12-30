@@ -171,7 +171,7 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertSame(2, $this->compare("nombre,rfc,nacimiento\nJuan Prueba Inventado,,01/01/1900\nJuan Prueba Inventado,NACI650731AB1,1990\n"));
 
         $this->assertCount(3, $this->savedRows());
-        $this->assertStringContainsString('fecha de nacimiento que no se entiende o imposible, no se usó: renglón 2.', $this->display);
+        $this->assertStringContainsString('fecha de nacimiento que no se usó, escríbela con un año posible y de cuatro números: renglón 2.', $this->display);
         $this->assertStringContainsString('la fecha de nacimiento no concuerda con el RFC o la CURP, se buscó con las dos: renglón 3.', $this->display);
     }
 
@@ -191,6 +191,7 @@ final class CompareCommandTest extends ConsoleTestCase
     }
 
     #[TestWith(["Nombre,Apellido paterno,Apellido materno\nJuan,Prueba,Inventado\n"])]
+    #[TestWith(["Nombre,Ape. paterno,Ape. materno\nJuan,Prueba,Inventado\n"])]
     #[TestWith(["Nombre(s),Primer apellido,Segundo apellido\nJuan,Prueba,Inventado\n"])]
     #[TestWith(["Apellido,Nombres,Razón social\nPrueba Inventado,Juan,\n"])]
     #[TestWith(["Nombre,Razón social,RFC\n,Juan Prueba Inventado,\n"])]
@@ -213,9 +214,9 @@ final class CompareCommandTest extends ConsoleTestCase
 
     public function testSaysWhichColumnsWereNotUsed(): void
     {
-        $this->compare("Nombre,Nombre comercial,Teléfono,RFC,RFC\nNadie Conocido Inventado,,,,\n");
+        $this->compare("Nombre,Nombre comercial,Teléfono,RFC,RFC,Ap. materno del titular\nNadie Conocido Inventado,,,,,\n");
 
-        $this->assertStringContainsString('Aviso: no se usó: Nombre comercial, RFC. Si es del cliente, llámala nombre', $this->display);
+        $this->assertStringContainsString('Aviso: no se usó: Nombre comercial, RFC, Ap. materno del titular. De cada dato se lee una sola', $this->display);
     }
 
     public function testSaysWhichRowsWereNotCompared(): void
@@ -237,9 +238,9 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->assertStringContainsString('NO se comparó lo que trae más columnas que el encabezado: renglón 7.', $this->display);
         $this->assertStringContainsString('sin RFC NO se busca en las listas del SAT: renglón 3.', $this->display);
         $this->assertStringContainsString('con una sola palabra en el nombre sólo se busca como empresa: renglón 3.', $this->display);
-        $this->assertStringContainsString('RFC mal escrito, así no se encuentra: renglón 5.', $this->display);
-        $this->assertStringContainsString('fecha de nacimiento que no se entiende o imposible, no se usó: renglón 5.', $this->display);
-        $this->assertStringContainsString('CURP mal escrita, así no se encuentra: renglón 6.', $this->display);
+        $this->assertStringContainsString('RFC mal escrito, no sirve para buscar: renglón 5.', $this->display);
+        $this->assertStringContainsString('fecha de nacimiento que no se usó, escríbela con un año posible y de cuatro números: renglón 5.', $this->display);
+        $this->assertStringContainsString('CURP mal escrita, no sirve para buscar: renglón 6.', $this->display);
         $this->assertStringContainsString('sin nombre completo, en OFAC y en la ONU sólo se busca por RFC o CURP: renglón 6.', $this->display);
     }
 

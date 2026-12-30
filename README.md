@@ -52,15 +52,13 @@ composer require cumplimiento-abierto/listas-publicas-pld
 Sin escribir código:
 
 ```shell
-vendor/bin/listas-pld descargar
-vendor/bin/listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1
-vendor/bin/listas-pld comparar clientes.csv
+php vendor/bin/listas-pld descargar
+php vendor/bin/listas-pld buscar Juan Antonio Prueba Inventado PUIJ650731AB1
+php vendor/bin/listas-pld comparar clientes.csv
 ```
 
-En el símbolo del sistema de Windows, escribe `vendor\bin\listas-pld`.
-
 Las listas se guardan en la carpeta `listas`; cámbiala con `--carpeta`. Para limitar las listas, usa sus nombres:
-`descargar 69-b onu`, `buscar ... --lista=69-b`. Los ves todos con `vendor/bin/listas-pld help descargar`.
+`descargar 69-b onu`, `buscar ... --lista=69-b`. Los ves todos con `php vendor/bin/listas-pld help descargar`.
 
 - **`descargar`** es lo único que usa internet. La siguiente vez sólo baja lo que cambió, y toma las direcciones vigentes de la
   página del SAT.
@@ -76,14 +74,17 @@ Las listas se guardan en la carpeta `listas`; cámbiala con `--carpeta`. Para li
 lista`, `Coincide por`, `Fuerza`, `Nombre en la lista`, `También conocido como`, `RFC en la lista`, `Nacimiento en la lista`,
 `Situación`, `Desde`, `Registro` y `Ficha oficial`. Si algún día hay más, irán al final.
 
-Para programarlo, usa la ruta completa en `--carpeta` y agrega `--no-interaction`. Si `comparar` debe escribir sobre el archivo
-anterior, agrega `--reemplazar`; sin coincidencias, el anterior se queda. El código de salida es:
+Para guardarlas en otro lugar, usa `--salida`. Si el archivo ya existe, pregunta antes de reemplazarlo; con `--reemplazar` no
+pregunta. Cuando no hay nada que guardar, el anterior se queda como estaba.
 
-| Código | `buscar` y `comparar`                                    | `descargar`                        |
-|--------|----------------------------------------------------------|------------------------------------|
-| 0      | Sin coincidencias en las listas que descargaste          | Todas las que pediste están al día |
-| 1      | Sin coincidencias, pero algo no se pudo leer ni comparar | Alguna falló                       |
-| 2      | Hay coincidencias por revisar                            | -                                  |
+Para programarlo, usa la ruta completa en `--carpeta` y agrega `--no-interaction` y `--reemplazar`: sin éste, si el archivo ya
+existe, no compara nada y sale con 1. El código de salida es:
+
+| Código | `buscar` y `comparar`                                                               | `descargar`                                 |
+|--------|-------------------------------------------------------------------------------------|---------------------------------------------|
+| 0      | Sin coincidencias. A quien no trae RFC no se le buscó en las del SAT                | Todas se descargaron, o no habían cambiado  |
+| 1      | Algo falló o quedó sin comparar. **Puede haber coincidencias:** lee el mensaje       | Alguna falló: queda tu copia anterior       |
+| 2      | Hay coincidencias por revisar, aunque algo más haya fallado                         | -                                           |
 
 ## Descargar
 

@@ -18,7 +18,7 @@ final class CompareCommand extends ListsCommand
     protected function configure(): void
     {
         parent::configure();
-        $this->addArgument('archivo', InputArgument::REQUIRED, 'CSV con las columnas nombre, rfc, curp, nacimiento y tipo. Basta con nombre o rfc');
+        $this->addArgument('archivo', InputArgument::REQUIRED, 'CSV con las columnas nombre, apellidos, razón social, rfc, curp, nacimiento y tipo. Basta con el nombre o el RFC');
         $this->addOption('salida', null, InputOption::VALUE_REQUIRED, 'Dónde guardar las coincidencias. Si no lo dices, junto a tu archivo');
         $this->addOption('reemplazar', null, InputOption::VALUE_NONE, 'Reemplaza el archivo de coincidencias si ya existe');
         $this->addSearchOptions();
@@ -40,7 +40,7 @@ final class CompareCommand extends ListsCommand
         $io->writeln('Columnas usadas: ' . OutputFormatter::escape(Text::clean(implode(', ', $clients->usedColumns()))) . '.');
         if ([] !== $clients->ignoredColumns()) {
             self::warn($io, sprintf(
-                'no se usó: %s. Si es del cliente, llámala nombre, apellidos, razón social, rfc, curp o nacimiento.',
+                'no se usó: %s. De cada dato se lee una sola columna, salvo los apellidos. Si aquí está el bueno, ponle ese nombre y quita la otra.',
                 Text::clean(implode(', ', $clients->ignoredColumns())),
             ));
         }

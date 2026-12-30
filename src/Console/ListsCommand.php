@@ -17,8 +17,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * What the commands have in common.
  *
- * Exit codes, for whoever schedules them: 2 when there are matches to review; 1 when there are none, but something could not be
- * done (Symfony also uses it for a wrong option); and 0 when there are none and everything that was asked for was done.
+ * Exit codes, for whoever schedules them: 2 when there are matches to review; 1 when something could not be done, and there could be
+ * matches (Symfony also uses it for a wrong option); and 0 when there are none. A client without RFC is a warning, not a 1: there is
+ * nothing to correct, and with only one of them it would never be 0.
  *
  * @internal
  */

@@ -81,10 +81,15 @@ final class DownloadCommand extends ListsCommand
             $io->writeln('Agrega -v para ver el detalle.');
         }
 
-        $io->writeln(sprintf('%d de %d listas al día en la carpeta "%s".', count($lists) - count($failures), count($lists), OutputFormatter::escape($folder->path)));
+        $io->writeln(sprintf(
+            '%d de %d listas descargadas o sin cambios, en la carpeta "%s".',
+            count($lists) - count($failures),
+            count($lists),
+            OutputFormatter::escape($folder->path),
+        ));
 
         if (! $isSaved) {
-            self::warn($io, 'no se pudo guardar el estado en la carpeta. La próxima vez se descargarán completas: revisa sus permisos.');
+            self::warn($io, 'las listas se guardaron, pero no la fecha de esta descarga. Revisa que puedas escribir en la carpeta: mientras, se bajan completas cada vez.');
         }
 
         return [] === $failures && $isSaved ? self::SUCCESS : self::FAILURE;

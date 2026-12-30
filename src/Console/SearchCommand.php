@@ -25,8 +25,8 @@ final class SearchCommand extends ListsCommand
         $this->addOption('nacimiento', null, InputOption::VALUE_REQUIRED, 'Año en que nació');
         $this->addOption('empresa', null, InputOption::VALUE_NONE, 'Es una empresa. Si no se sabe, busca de las dos formas');
         $this->addSearchOptions();
-        $this->setHelp('Ejemplo:' . "\n  <info>" . OutputFormatter::escape(ListasPld::COMMAND) . " buscar Juan Antonio Prueba Inventado PUIJ650731AB1</info>\n\n"
-            . "Si el RFC lleva &, corre sólo <info>buscar</info>, sin datos, y escríbelo cuando lo pida: la terminal cortaría la orden ahí.\n\n" . self::listsHelp());
+        $this->setHelp("Ejemplo:\n  <info>" . ListasPld::COMMAND . " buscar Juan Antonio Prueba Inventado PUIJ650731AB1</info>\n\n"
+            . "Si el RFC lleva &, corre la orden hasta <info>buscar</info>, sin datos, y escríbelo cuando lo pida: la terminal la cortaría ahí.\n\n" . self::listsHelp());
     }
 
     protected function perform(InputInterface $input, SymfonyStyle $io): int
@@ -62,7 +62,7 @@ final class SearchCommand extends ListsCommand
         }
 
         if ($inquiry->hasWrongId()) {
-            self::warn($io, 'el RFC o la CURP está mal escrito: esa fecha no existe. Así no se encuentra.');
+            self::warn($io, 'el RFC o la CURP está mal escrito: esa fecha no existe, y así no sirve para buscar.');
         } elseif ('' !== $inquiry->rfc && ! $inquiry->hasRfc()) {
             self::warn($io, "el RFC {$inquiry->rfc} es genérico: no identifica a nadie.");
         }

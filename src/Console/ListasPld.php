@@ -16,8 +16,8 @@ use Symfony\Component\Console\Application;
  */
 final class ListasPld extends Application
 {
-    /** As Composer installs it, so that what the messages say can be copied */
-    public const COMMAND = 'vendor' . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'listas-pld';
+    /** As Composer installs it. With "php", it can be copied to any terminal, also the ones of Windows */
+    public const COMMAND = 'php vendor/bin/listas-pld';
 
     /** @param ClientInterface|null $client only for the tests */
     public function __construct(?ClientInterface $client = null)

@@ -23,6 +23,7 @@ final class ClientsFile
         'razonsocial' => ['razonsocial', 'nombreorazonsocial', 'denominacion', 'denominacionsocial', 'denominacionorazonsocial', 'nombredenominacionorazonsocial'],
         'apellidos' => [
             'apellidos', 'apellido', 'apellidopaterno', 'apellidomaterno', 'primerapellido', 'segundoapellido', 'paterno', 'materno', 'appaterno', 'apmaterno',
+            'apepaterno', 'apematerno',
         ],
         'rfc' => ['rfc', 'rfcdelcliente', 'rfccliente'],
         'curp' => ['curp', 'curpdelcliente', 'curpcliente'],
@@ -160,7 +161,7 @@ final class ClientsFile
 
         return array_values(array_filter(
             $ignored,
-            static fn (string $name): bool => 1 === preg_match('/nombre|razonsocial|denominacion|apellido|rfc|curp|nacimiento/', self::key($name)),
+            static fn (string $name): bool => 1 === preg_match('/nombre|razonsocial|denominacion|apellido|paterno|materno|rfc|curp|nacimiento/', self::key($name)),
         ));
     }
 
@@ -230,12 +231,12 @@ final class ClientsFile
     {
         return array_keys(array_filter([
             'sin RFC NO se busca en las listas del SAT' => ! $inquiry->hasRfc(),
-            'RFC mal escrito, así no se encuentra' => $inquiry->hasRfc() && ! MexicanId::isRfc($inquiry->rfc),
-            'CURP mal escrita, así no se encuentra' => $inquiry->hasCurp() && ! MexicanId::isCurp($inquiry->curp),
+            'RFC mal escrito, no sirve para buscar' => $inquiry->hasRfc() && ! MexicanId::isRfc($inquiry->rfc),
+            'CURP mal escrita, no sirve para buscar' => $inquiry->hasCurp() && ! MexicanId::isCurp($inquiry->curp),
             'con una sola palabra en el nombre sólo se busca como empresa' => $inquiry->hasOnlyCompanyName(),
             'sin nombre completo, en OFAC y en la ONU sólo se busca por RFC o CURP' => ! $inquiry->hasName(),
             'la fecha de nacimiento no concuerda con el RFC o la CURP, se buscó con las dos' => $inquiry->isAgeContradictory(),
-            'fecha de nacimiento que no se entiende o imposible, no se usó' => null === $inquiry->birthYear && '' !== $this->value($row, 'nacimiento'),
+            'fecha de nacimiento que no se usó, escríbela con un año posible y de cuatro números' => null === $inquiry->birthYear && '' !== $this->value($row, 'nacimiento'),
         ]));
     }
 
