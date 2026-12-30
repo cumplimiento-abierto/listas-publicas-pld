@@ -392,6 +392,10 @@ final class CompareCommandTest extends ConsoleTestCase
     #[TestWith(['hola, "@SUM(A1)"', "hola,' \"@SUM(A1)\""])]
     #[TestWith(["\u{200B}=cmd|x", "'\u{200B}=cmd|x"])]
     #[TestWith(["\u{A0}-cmd|x", "'\u{A0}-cmd|x"])]
+    #[TestWith(["hola\n-2+3+cmd|' /C calc'!A0\nfin", "hola\n'-2+3+cmd|' /C calc'!A0\nfin"])]
+    #[TestWith(['hola;+SUM(A1)', "hola;'+SUM(A1)"])]
+    #[TestWith(["\u{FF0D}2+cmd|x", "'\u{FF0D}2+cmd|x"])]
+    #[TestWith(['+52 (55) 1234-5678', '+52 (55) 1234-5678'])]
     #[TestWith(['a=b; c@d.example', 'a=b; c@d.example'])]
     #[TestWith(['Calle 1, -2 y +3', 'Calle 1, -2 y +3'])]
     public function testNorAfterAnotherSeparator(string $note, string $expected): void
@@ -399,6 +403,17 @@ final class CompareCommandTest extends ConsoleTestCase
         $this->compare("rfc,nota\nPUIJ650731AB1,\"" . str_replace('"', '""', $note) . "\"\n");
 
         $this->assertSame($expected, $this->savedRows()[1][1]);
+    }
+
+    public function testACellWithThousandsOfLinesIsFast(): void
+    {
+        $note = 'x' . str_repeat("\n", 100_000) . 'x';
+        $start = microtime(true);
+
+        $this->compare("rfc,nota\nPUIJ650731AB1,\"$note\"\n");
+
+        $this->assertSame($note, $this->savedRows()[1][1]);
+        $this->assertLessThan(3, microtime(true) - $start);
     }
 
     #[TestWith(["cliente,telefono\nJuan,55\n", 'debe tener los nombres de las columnas, y una debe llamarse nombre, razón social, rfc o curp'])]

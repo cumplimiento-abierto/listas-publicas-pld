@@ -79,11 +79,18 @@ final class MatchesFile
 
     /**
      * So nothing runs as a formula when the file is opened in Excel. Numbers and phones, such as "+52 55", stay as they are.
-     * Excel can use another separator, and what follows it would be the start of a cell.
+     * Excel can use another separator, and what follows it would be the start of a cell. There, a sign is only a formula if it calls something.
      */
     private static function cell(string $value): string
     {
-        return (string) preg_replace(['/^(?=[\p{C}\p{Z}]*[+\-].*[^\d\s.,()+\-])/su', '/(^|[,;\t\r\n])(?=[\p{C}\p{Z}"]*[=＝@＠])/u'], ["'", "$1'"], $value);
+        return preg_replace(
+            [
+                '/^(?=[\p{C}\p{Z}"]*+[+\-＋－][\d\s.,()+\-]*+.)/su',
+                '/(^|[,;\t\r\n])(?=(?:(?![\t\r\n])[\p{C}\p{Z}"])*+(?:[=＝@＠]|[+\-＋－][^,;\t\r\n]*(?:[|!]|\pL\()))/u',
+            ],
+            ["'", "$1'"],
+            $value,
+        ) ?? "'$value";
     }
 
     /**
