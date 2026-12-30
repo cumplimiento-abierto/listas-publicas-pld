@@ -70,7 +70,10 @@ final class ListsFolder
     {
         $names = [self::STATE, ...array_map(static fn (PublishedList $list): string => $list->fileName(), PublishedList::cases())];
 
-        return realpath(dirname($file)) === realpath($this->path) && in_array(strtolower(basename($file)), $names, true);
+        // Windows ignores the dots at the end, and a file can also have a short name
+        $name = rtrim(strtolower(basename(realpath($file) ?: $file)), '. ');
+
+        return realpath(dirname($file)) === realpath($this->path) && in_array($name, $names, true);
     }
 
     /** What to run to have these lists here, or all of them */

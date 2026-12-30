@@ -349,6 +349,8 @@ final class CompareCommandTest extends ConsoleTestCase
     #[TestWith(['ofac-sdn.xml'])]
     #[TestWith(['69-Firmes.csv'])]
     #[TestWith(['estado.dat'])]
+    #[TestWith(['ofac-sdn.xml...'])]
+    #[TestWith(['69-firmes.csv..'])]
     public function testDoesNotReplaceAList(string $name): void
     {
         $this->assertSame(1, $this->compare("rfc\nPUIJ650731AB1\n", ['--salida' => "{$this->folder}/$name", '--reemplazar' => true]));
