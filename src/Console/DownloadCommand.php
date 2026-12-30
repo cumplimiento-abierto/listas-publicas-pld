@@ -51,7 +51,12 @@ final class DownloadCommand extends ListsCommand
         $existed = array_filter($lists, $folder->has(...));
         $downloader = new ListDownloader($this->client, true === $input->getOption('aceptar-reducida') ? 0.0 : 0.5);
         $results = $downloader->downloadAll($lists, $folder->path, $links, $folder->previous());
-        $folder->save($results, new DateTimeImmutable());
+        $isSaved = true;
+        try {
+            $folder->save($results, new DateTimeImmutable());
+        } catch (DownloadException) {
+            $isSaved = false;
+        }
 
         $rows = $failures = [];
         foreach ($lists as $list) {
@@ -78,7 +83,11 @@ final class DownloadCommand extends ListsCommand
 
         $io->writeln(sprintf('%d de %d listas al día en la carpeta "%s".', count($lists) - count($failures), count($lists), OutputFormatter::escape($folder->path)));
 
-        return [] === $failures ? self::SUCCESS : self::FAILURE;
+        if (! $isSaved) {
+            self::warn($io, 'no se pudo guardar el estado en la carpeta. La próxima vez se descargarán completas: revisa sus permisos.');
+        }
+
+        return [] === $failures && $isSaved ? self::SUCCESS : self::FAILURE;
     }
 
     /**
@@ -116,9 +125,9 @@ final class DownloadCommand extends ListsCommand
         return match (true) {
             $exception instanceof ShrunkenListException => 'trae menos de la mitad de los registros de tu copia. Revisa la fuente; si de verdad se redujo, corre: '
                 . $folder->downloadCommand($list) . ' --aceptar-reducida',
-            ! $exception instanceof DownloadException => 'lo que llegó no es la lista, o llegó dañado.',
+            ! $exception instanceof DownloadException => 'lo que llegó no es la lista, o llegó dañado. Inténtalo más tarde; si sigue, revisa la fuente.',
             str_contains($exception->getMessage(), 'cURL error 60') => 'PHP no reconoce el certificado de la fuente. Actualiza su cacert.pem; no apagues la verificación.',
-            default => 'no se pudo descargar.',
+            default => 'no se pudo descargar. Inténtalo más tarde; si sigue, revisa la fuente.',
         };
     }
 }

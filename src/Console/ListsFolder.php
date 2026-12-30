@@ -11,6 +11,7 @@ use CumplimientoAbierto\ListasPublicasPld\Exceptions\UnreadableListException;
 use CumplimientoAbierto\ListasPublicasPld\PartialFile;
 use CumplimientoAbierto\ListasPublicasPld\PublishedList;
 use DateTimeImmutable;
+use ReflectionClass;
 use Throwable;
 
 /**
@@ -45,7 +46,9 @@ final class ListsFolder
 
         foreach (is_array($state) ? $state : [] as $key => $saved) {
             [$download, $checkedAt] = is_array($saved) && 2 === count($saved) ? array_values($saved) : [null, null];
-            if (is_string($key) && $download instanceof DownloadedList && $checkedAt instanceof DateTimeImmutable) {
+            // another version could have saved other properties
+            $isWhole = $download instanceof DownloadedList && count(get_object_vars($download)) === count((new ReflectionClass($download))->getProperties());
+            if (is_string($key) && $isWhole && $checkedAt instanceof DateTimeImmutable) {
                 $this->downloads[$key] = $download;
                 $this->checkedAt[$key] = $checkedAt;
             }

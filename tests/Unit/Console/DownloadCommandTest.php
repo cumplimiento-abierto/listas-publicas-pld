@@ -86,8 +86,8 @@ final class DownloadCommandTest extends ConsoleTestCase
         $this->assertSame(1, $code);
         $this->assertFileEquals(self::filePath('un.xml'), "{$this->folder}/onu.xml");
         $this->assertStringContainsString('ONU, consolidada - - Falló', $this->display);
-        $this->assertStringContainsString('ONU, consolidada: no se pudo descargar. Tu copia anterior sigue intacta.', $this->display);
-        $this->assertStringContainsString('OFAC, consolidada: lo que llegó no es la lista, o llegó dañado. No tienes una copia anterior', $this->display);
+        $this->assertStringContainsString('ONU, consolidada: no se pudo descargar. Inténtalo más tarde; si sigue, revisa la fuente. Tu copia anterior sigue intacta.', $this->display);
+        $this->assertStringContainsString('OFAC, consolidada: lo que llegó no es la lista, o llegó dañado. Inténtalo más tarde; si sigue, revisa la fuente. No tienes una copia anterior', $this->display);
         $this->assertStringContainsString('1 de 3 listas al día', $this->display);
         $this->assertStringContainsString('Agrega -v para ver el detalle.', $this->display);
     }
@@ -144,7 +144,9 @@ final class DownloadCommandTest extends ConsoleTestCase
     #[TestWith(['not serialized'])]
     #[TestWith(['a:1:{s:3:"onu";i:1;}'])]
     #[TestWith(['a:1:{s:3:"onu";a:2:{i:0;O:8:"stdClass":0:{}i:1;N;}}'])]
-    #[TestWith(['O:60:"CumplimientoAbierto\ListasPublicasPld\DownloadedList":0:{}'])]
+    #[TestWith(['a:1:{s:3:"onu";a:2:{i:0;O:52:"CumplimientoAbierto\ListasPublicasPld\DownloadedList":0:{}i:1;'
+        . 'O:17:"DateTimeImmutable":3:{s:4:"date";s:26:"2026-12-30 00:00:00.000000";s:13:"timezone_type";i:3;s:8:"timezone";s:3:"UTC";}}}'])]
+    #[TestWith(['O:52:"CumplimientoAbierto\ListasPublicasPld\DownloadedList":0:{}'])]
     public function testADamagedStateOnlyDownloadsAgain(string $state): void
     {
         file_put_contents("{$this->folder}/estado.dat", $state);
@@ -176,7 +178,8 @@ final class DownloadCommandTest extends ConsoleTestCase
 
         rmdir("{$this->folder}/estado.dat");
         $this->assertSame(1, $code);
-        $this->assertStringContainsString('Error: no se pudo terminar. Unable to write', $this->display);
+        $this->assertStringContainsString('1 de 1 listas al día', $this->display);
+        $this->assertStringContainsString('no se pudo guardar el estado en la carpeta', $this->display);
         $this->assertFileExists("{$this->folder}/onu.xml");
     }
 
